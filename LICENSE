@@ -7,9 +7,6 @@ Software Foundation, version 3.
 
 Scope: this license covers the repository EXCEPT
   - src/adapters/**   (Apache License 2.0, see src/adapters/LICENSE)
-  - src/ee/** and the other Cloud-only paths listed in editions.config.mjs
-    (ChainRivals Commercial License, see src/ee/LICENSE; never distributed
-    with the Community edition)
 See LICENSING.md for details.
 
 -------------------------------------------------------------------------------

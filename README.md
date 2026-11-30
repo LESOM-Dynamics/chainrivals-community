@@ -6,7 +6,7 @@
 
 Paste a contract or program address → ChainRivals gathers the strongest on-chain evidence it can, runs ecosystem-specific checks with GPT-5.6, and returns findings, uncertainty, and next actions for a **human** reviewer. It is a starting point for triage — not audit certification.
 
-Live demo: [chain-rival-checker.vercel.app](https://chain-rival-checker.vercel.app)
+Hosted (ChainRivals Cloud): [chain-rival-checker.vercel.app](https://chain-rival-checker.vercel.app)
 
 ---
 
@@ -26,8 +26,8 @@ Live demo: [chain-rival-checker.vercel.app](https://chain-rival-checker.vercel.a
 | **Full docs index (everything)** | **[docs/README.md](docs/README.md)** |
 
 ```sh
-git clone https://github.com/Isomkevin/chain-rival-checker.git
-cd chain-rival-checker
+git clone https://github.com/Isomkevin/chainrivals-community.git
+cd chainrivals-community
 cp .env.example .env.local
 # Set OPENAI_API_KEY + ETHERSCAN_API_KEY (see Getting Started)
 bun install
@@ -89,7 +89,6 @@ Incomplete evidence is labeled — never upgraded into a “confirmed exploit.�
 | `bun run typecheck` | TypeScript check |
 | `bun run test` | Vitest |
 | `bun run test:watch` | Vitest watch mode |
-| `bun run export:community -- <dir>` | Export the open-source Community edition (strips Cloud-only code) |
 
 > **Vercel:** keep `vercel.json`’s `next build`. The `bun run build` script targets Lovable’s static export and removes `/api/*` — do not use it as the Vercel build command. See [PRODUCTION.md](docs/PRODUCTION.md).
 
@@ -123,7 +122,6 @@ Complete catalog: **[docs/README.md](docs/README.md)**
 | Database / migrations | [docs/DATABASE.md](docs/DATABASE.md) |
 | Testing | [docs/TESTING.md](docs/TESTING.md) |
 | Investigator | [docs/INVESTIGATOR.md](docs/INVESTIGATOR.md) |
-| Devpost kit | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## License
@@ -132,4 +130,4 @@ Open core — see [LICENSING.md](LICENSING.md):
 
 - WatchTower / Community edition: [AGPL-3.0](LICENSE)
 - Chain adapters (`src/adapters/`): [Apache-2.0](src/adapters/LICENSE)
-- Investigator (`src/ee/`): [ChainRivals Commercial License](src/ee/LICENSE), Cloud only
+- Investigator (incident response, fund tracing) is not part of this repository; it runs on ChainRivals Cloud. See [Editions](docs/EDITIONS.md).

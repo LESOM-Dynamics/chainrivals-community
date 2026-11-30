@@ -103,7 +103,7 @@ export const chainrivalsRunnerAdapter = sandboxAdapter("chainrivals_runner", {
   description:
     "Run sandboxes on your own infrastructure with the open-source ChainRivals Runner. With NET_ADMIN (docker compose profile `lab`) it enforces per-sandbox egress via iptables; contract code never leaves your servers.",
   icon: "Container",
-  docsUrl: "https://github.com/Isomkevin/chain-rival-checker/blob/main/docs/SANDBOXES.md",
+  docsUrl: "https://github.com/Isomkevin/chainrivals-community/blob/main/docs/SANDBOXES.md",
   setupHints: [
     "docker compose --profile lab up -d runner (see docs/SANDBOXES.md), or build runner/Dockerfile on Fly.io / Render.",
     "Use the same RUNNER_TOKEN here. Internal URLs (http://runner:8787) work when ChainRivals runs in the same compose network.",

@@ -6,7 +6,7 @@ This guide walks through getting every key ChainRivals needs, where to put it in
 - Shipping? Use [PRODUCTION.md](PRODUCTION.md) as the release checklist — this file is the how-to behind each variable.
 - Docs index: [README.md](README.md)
 
-Live deployment: `https://chain-rival-checker.vercel.app`. Replace it with your own domain if you add one.
+Examples below use `https://<your-app>.vercel.app`; replace it with your own domain.
 
 ## Contents
 
@@ -46,7 +46,7 @@ Already configured on the live site: AI (OpenAI and Gemini). NEAR needs no keys 
 
 Do this for every variable below.
 
-1. Open [vercel.com](https://vercel.com) → your `chain-rival-checker` project → **Settings** → **Environment Variables**.
+1. Open [vercel.com](https://vercel.com) → your project → **Settings** → **Environment Variables**.
 2. Enter the **Key** and **Value**. Tick **Production** and **Preview** (and **Development** if you use `vercel env pull`).
 3. For secrets (anything not starting with `NEXT_PUBLIC_`), turn on **Sensitive** so the value cannot be read back.
 4. Click **Save**.
@@ -96,7 +96,7 @@ WalletConnect is now run by Reown; project IDs from either name work.
 1. Sign in at [cloud.reown.com](https://cloud.reown.com) (GitHub or email).
 2. **Create project** → choose **AppKit** → name it `ChainRivals` → create.
 3. Copy the **Project ID** from the project dashboard.
-4. In the project's **Domain** / allowlist settings, add `chain-rival-checker.vercel.app` (and any custom domain). Add `localhost` if you test locally with this ID.
+4. In the project's **Domain** / allowlist settings, add `<your-app>.vercel.app` (and any custom domain). Add `localhost` if you test locally with this ID.
 5. In Vercel, add `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` = the ID. It is public by design, so Sensitive is not needed. Redeploy.
 
 **Check:** `/api/health` shows `"walletConnect": true`. Click **Connect Wallet** → **WalletConnect**; a QR code should appear without a "project ID" error.
@@ -152,8 +152,8 @@ Add it to Vercel as `WALLET_AUTH_SECRET` (Sensitive). Optionally set `WALLET_AUT
 
 In Supabase, open **Authentication** → **URL Configuration**:
 
-- **Site URL:** `https://chain-rival-checker.vercel.app`.
-- **Redirect URLs:** add `https://chain-rival-checker.vercel.app/**`, `https://*-<your-vercel-team>.vercel.app/**` (preview deployments), and `http://localhost:8080/**` (local dev).
+- **Site URL:** `https://<your-app>.vercel.app`.
+- **Redirect URLs:** add `https://<your-app>.vercel.app/**`, `https://*-<your-vercel-team>.vercel.app/**` (preview deployments), and `http://localhost:8080/**` (local dev).
 
 The app sends sign-up confirmation and password-reset links back to whichever of these the user is on. If an address is missing, Supabase falls back to the Site URL, and a link opened on the wrong domain cannot sign anyone in.
 
@@ -209,7 +209,7 @@ Optional: set `GITHUB_TOKEN` (classic or fine-grained read-only) to raise GitHub
 
 `APP_URL` / `NEXT_PUBLIC_APP_URL` set the domain wallets see in sign-in messages and the return URL for Stripe checkout.
 
-- **Production:** set both to `https://chain-rival-checker.vercel.app` (no trailing slash), or your custom domain.
+- **Production:** set both to `https://<your-app>.vercel.app` (no trailing slash), or your custom domain.
 - **Preview:** leave them unset. The app then uses each preview deployment's own URL, so wallet sign-in also works on previews.
 - Never copy the `http://localhost:8080` value from `.env.example` into Vercel.
 

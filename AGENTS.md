@@ -12,9 +12,7 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 
-## Open-core boundary
+## Editions
 
-- `src/ee/**` (Investigator) is closed source, Cloud only. Community code must never import `@/ee/*` (ESLint enforces it); use `src/lib/edition.ts` for edition checks.
-- Cloud-only paths are listed in `editions.config.mjs`; add new Investigator routes/migrations there.
-- Every Investigator API route starts with `requireInvestigatorAccess(request)`.
-- See docs/EDITIONS.md and LICENSING.md.
+- This is the Community edition (WatchTower, AGPL-3.0). Investigator is not in this repository.
+- Use `src/lib/edition.ts` for edition checks; never add imports from `@/ee/*` (ESLint enforces it).

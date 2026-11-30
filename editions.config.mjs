@@ -29,6 +29,7 @@ export const PRIVATE_ONLY_PATHS = [
   "memory",
   "graphify-out",
   "docs/SUBMISSION.md",
+  "scripts/export-community.mjs",
   ".claude/settings.local.json",
 ];
 

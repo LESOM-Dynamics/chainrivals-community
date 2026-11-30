@@ -194,23 +194,6 @@ bun run sandbox:live -- e2b,daytona  # only these
 SANDBOX_LIVE_FORK=1 SANDBOX_RPC_URL_1=https://<archive-rpc> bun run sandbox:live
 ```
 
-## Investigator: exploit replay in a case (Cloud)
-
-Case → **Replay** tab. Pick an incident transaction (or paste a hash), optionally add
-addresses and ERC-20 tokens, and run it. The transaction is re-executed on a sandbox fork at
-its own block (`vm.createSelectFork(url, tx)` + `vm.transact`). Every case address on that
-chain is watched automatically.
-
-The result is filed automatically:
-
-- **Evidence locker**: `sandbox_run` evidence with native + ERC-20 balance changes per address,
-  call trace, provider, isolation report and the sha256 evidence hash
-- **Timeline**: an `observed` event "Exploit transaction … reproduced in sandbox" listing the deltas
-- `sandbox_runs.investigation_id` links the run to the case
-
-Grant a sandbox connector to **Investigator** for this to work. API:
-`POST /api/investigations/:id/replay { txHash, chainId, watch?, tokens?, providerId?, authorized: true }`.
-
 ## CI
 
 `.github/workflows/ci.yml` runs typecheck, lint (including the open-core import boundary),

@@ -61,13 +61,12 @@ ChainRivals is open core (see [LICENSING.md](LICENSING.md)):
 
 - WatchTower / Community edition: AGPL-3.0 ([LICENSE](LICENSE))
 - Chain adapters (`src/adapters/**`): Apache-2.0
-- Investigator (`src/ee/**`): ChainRivals Commercial License, Cloud only
+- Investigator is not part of this repository (ChainRivals Cloud only)
 
 External contributors must sign the [CLA](CLA.md) on their first pull request.
 
-## Open-core boundary (maintainers)
+## How changes flow
 
-- Never import `@/ee/*` from Community code. ESLint enforces this; use `src/lib/edition.ts` for edition checks.
-- New Investigator files go under `src/ee/`, start with the commercial license header, and any new Cloud-only route or migration is added to `CLOUD_ONLY_PATHS` in `editions.config.mjs`.
-- Investigator API routes must call `requireInvestigatorAccess()` first.
-- Before publishing, run `npm run export:community -- ../chainrivals-community` and check the exported tree typechecks.
+This public repository is generated from the ChainRivals source repository. Accepted pull
+requests are merged into that source and included in the next sync here, so your commit may
+reappear in a sync commit; authorship is credited in the merge.

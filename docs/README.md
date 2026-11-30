@@ -55,7 +55,6 @@ Everything in one place. Start at the top of your column.
 
 | Doc | Covers |
 | --- | --- |
-| [SUBMISSION.md](SUBMISSION.md) | Devpost / demo materials |
 | [`.env.example`](../.env.example) | Full env template |
 | Root [README](../README.md) | Project overview + quick start |
 
