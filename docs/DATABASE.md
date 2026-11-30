@@ -1,0 +1,69 @@
+# Database (Supabase)
+
+ChainRivals uses Supabase Postgres for accounts, durable quotas, agent traces, connectors, and Investigator data. Without Supabase, the app still runs in guest mode with in-memory / per-instance quotas.
+
+## Apply migrations
+
+From the repo root:
+
+```sh
+npx supabase login
+npx supabase link --project-ref <ref>
+npx supabase db push
+```
+
+Or run each file in `supabase/migrations/` in **filename order** via the SQL Editor.
+
+Config reference: `supabase/config.toml` (may point at a Lovable-created project — confirm you own it; otherwise create a new project).
+
+Keys: [ENV_SETUP.md](ENV_SETUP.md#3-supabase-accounts-sign-in-quotas).
+
+## Migration map
+
+| File | What it adds |
+| --- | --- |
+| `20250315000000_profiles_and_usage.sql` | Early profiles / usage |
+| `20260718073355_a80e2730-4bfc-448f-b826-5f7c370dca3b.sql` | Follow-on schema (see file) |
+| `20260802000000_agent_runs.sql` | `agent_runs` for harness traces |
+| `20261118000000_wallet_auth_usage_billing.sql` | Wallet auth + locks client writes to `profiles`/`usage` (no self-Pro) |
+| `20261119000000_connectors_marketplace.sql` | Connectors installs, grants, deliveries |
+| `20261119180000_investigator_ir.sql` | Investigator IR tables |
+| `20261124100000_briefs_signal.sql` | Signal (Briefs): categories, articles, subscribers; `profiles.platform_role` |
+
+Always apply **all** migrations on a new environment. Skipping the billing/RLS migration is a security issue on public deploys.
+
+## Important tables (conceptual)
+
+| Area | Tables (typical) | Who writes |
+| --- | --- | --- |
+| Accounts / tiers | `profiles`, `usage` | Server (service role); clients read own rows under RLS |
+| AI traces | `agent_runs` | Server only |
+| Connectors | installations, grants, delivery queue (see migration) | Server |
+| Investigator | cases, evidence, timeline, entities, interventions, … | Server / authenticated flows per migration RLS |
+| Signal (Briefs) | `briefs_categories`, `briefs_articles`, `briefs_subscribers` | Public reads published; writes via service-role studio APIs |
+
+Exact column definitions live in the SQL files — treat those as source of truth.
+
+## Client vs server Supabase
+
+| Client | Key | Use |
+| --- | --- | --- |
+| Browser | Publishable / anon | Auth session, permitted reads |
+| Server admin | Service role | Quotas, traces, connectors crypto, IR, webhooks |
+
+Marketplace Supabase install can override the server admin client when healthy; env remains bootstrap. Public URL/publishable also exposed at `GET /api/supabase/public`.
+
+## Changing schema
+
+1. Add a new timestamped SQL file under `supabase/migrations/`
+2. Preserve RLS; never allow clients to escalate tier
+3. `supabase db push` on the target project
+4. Update [PRODUCTION.md](PRODUCTION.md) / this file if operators must run something before deploy
+5. Mention the migration in the PR
+
+## Related
+
+- [AUTH_BILLING.md](AUTH_BILLING.md)
+- [CONNECTORS.md](CONNECTORS.md)
+- [INVESTIGATOR.md](INVESTIGATOR.md)
+- [AI_AGENTS.md](AI_AGENTS.md#persistence)

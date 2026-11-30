@@ -1,0 +1,91 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+*.local
+
+# Environment & secrets (never commit API keys or credentials)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+lerna-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+playwright/.cache/
+test-results/
+.bloop/
+.bsp/
+
+# Cache
+.cache/
+.parcel-cache/
+.turbo/
+.vite/
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE & editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+
+# Debug
+chrome-user-data/
+
+# Next.js
+.next/
+out/
+
+# Optional: uncomment if you use these
+# *.min.js
+.api-stash
+
+# Graphify local knowledge graph (rebuild with `graphify extract . --code-only`)
+graphify-out/
+
+# Machine-specific Graphify MCP paths (run scripts/setup-graphify-mcp.ps1)
+.cursor/mcp.json
+.mcp.json
+.codex/config.toml
+
+# Graphify skill backup copies / installer temp dirs
+**/*.bak
+**/.references.*.tmp/

@@ -1,0 +1,5 @@
+# Local Graphify MCP. Copy to config.toml and set your absolute graph.json path,
+# or run: scripts/setup-graphify-mcp.ps1
+[mcp_servers.graphify]
+command = "graphify-mcp"
+args = ["REPLACE_WITH_ABSOLUTE_PATH_TO_REPO/graphify-out/graph.json"]

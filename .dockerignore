@@ -1,0 +1,15 @@
+node_modules
+.next
+dist
+out
+.git
+.env
+.env.*
+!.env.example
+graphify-out
+memory
+.lovable
+coverage
+playwright-report
+test-results
+*.tsbuildinfo

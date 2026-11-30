@@ -1,0 +1,266 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-mono: var(--font-ibm-plex-mono), ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --font-display: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+
+    /* ChainRivals — Charcoal + Cyan signal (logo-aligned) */
+    --background: 220 16% 4.5%;
+    --foreground: 210 20% 96%;
+
+    --card: 220 14% 8%;
+    --card-foreground: 210 20% 96%;
+
+    --popover: 220 14% 8%;
+    --popover-foreground: 210 20% 96%;
+
+    --primary: 187 92% 48%;
+    --primary-foreground: 220 20% 6%;
+
+    --secondary: 220 12% 12%;
+    --secondary-foreground: 210 15% 78%;
+
+    --muted: 220 12% 10%;
+    --muted-foreground: 215 12% 55%;
+
+    --accent: 152 70% 42%;
+    --accent-foreground: 220 20% 6%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 12% 16%;
+    --input: 220 12% 16%;
+    --ring: 187 92% 48%;
+
+    --radius: 8px;
+
+    --brand-violet: 262 85% 58%;
+    --brand-violet-foreground: 0 0% 100%;
+
+    /* Spacing scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-18: 72px;
+
+    /* Surfaces & gradients */
+    --surface: 220 14% 8%;
+    --surface-elevated: 220 12% 11%;
+    --surface-border: 220 12% 16%;
+    --hero-gradient: radial-gradient(ellipse at 50% 0%, hsl(187 60% 18% / 0.35) 0%, hsl(220 16% 4.5%) 65%);
+    --btn-gradient: linear-gradient(135deg, hsl(187 92% 48%), hsl(210 90% 52%));
+    --btn-gradient-hover: linear-gradient(135deg, hsl(187 92% 55%), hsl(210 90% 58%));
+
+    --safe: 152 70% 42%;
+    --critical: 0 72% 51%;
+    --high: 25 95% 53%;
+    --medium: 48 96% 53%;
+    --low: 142 60% 45%;
+    --info: 217 91% 60%;
+
+    --sidebar-background: 220 16% 3.5%;
+    --sidebar-foreground: 210 15% 72%;
+    --sidebar-primary: 187 92% 48%;
+    --sidebar-primary-foreground: 220 20% 6%;
+    --sidebar-accent: 220 12% 10%;
+    --sidebar-accent-foreground: 210 20% 96%;
+    --sidebar-border: 220 12% 16%;
+    --sidebar-ring: 187 92% 48%;
+
+    /* Fluid type */
+    --text-display: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+    --text-title: clamp(1.25rem, 1.1rem + 0.7vw, 1.5rem);
+    --text-body: clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+    --page-gutter: clamp(1rem, 0.6rem + 1.5vw, 2rem);
+    --content-max: 72rem;
+  }
+
+  .light {
+    --background: 210 20% 98%;
+    --foreground: 220 25% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 10%;
+
+    --secondary: 210 15% 94%;
+    --secondary-foreground: 220 20% 25%;
+
+    --muted: 210 15% 94%;
+    --muted-foreground: 215 12% 40%;
+
+    --border: 214 16% 88%;
+    --input: 214 16% 90%;
+    --ring: 187 85% 38%;
+
+    --surface: 0 0% 100%;
+    --surface-elevated: 210 20% 97%;
+    --surface-border: 214 16% 88%;
+    --hero-gradient: radial-gradient(ellipse at 50% 0%, hsl(187 40% 90% / 0.7) 0%, hsl(210 20% 98%) 70%);
+
+    --sidebar-background: 210 20% 99%;
+    --sidebar-foreground: 220 20% 25%;
+    --sidebar-accent: 210 15% 94%;
+    --sidebar-accent-foreground: 220 25% 10%;
+    --sidebar-border: 214 16% 88%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-size: var(--text-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.45); }
+
+  /* Animations */
+  @keyframes text-reveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .animate-text-reveal { animation: text-reveal 0.35s ease forwards; }
+  .animate-spin { animation: spin 0.7s linear infinite; }
+  .animate-pulse-dot { animation: pulse-dot 1.4s infinite; }
+  .animate-ticker { animation: ticker 30s linear infinite; }
+  .animate-shimmer {
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+}
+
+@layer utilities {
+  .page-container {
+    width: 100%;
+    max-width: var(--content-max);
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+  }
+
+  .surface-card {
+    @apply rounded-lg border border-border bg-card;
+  }
+
+  .text-display {
+    font-size: var(--text-display);
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .text-title {
+    font-size: var(--text-title);
+    font-family: var(--font-display);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .chip-scroll {
+    @apply flex gap-2 overflow-x-auto pb-1;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .data-scroll {
+    @apply overflow-x-auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-text-reveal,
+  .animate-shimmer,
+  .animate-ticker,
+  .animate-pulse-dot {
+    animation: none !important;
+  }
+}
+
+/* NEAR Connect mounts its wallet picker on <body>; keep it clickable while a modal dialog has disabled pointer events on the page. */
+.hot-connector-popup {
+  pointer-events: auto;
+}

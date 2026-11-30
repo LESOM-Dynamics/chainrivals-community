@@ -1,0 +1,154 @@
+import type { ConnectorAdapter, ConnectorManifest } from "../types";
+import { sandboxHealth, validateSandboxCredentials } from "@/lib/server/sandbox/registry";
+import type { SandboxProviderId } from "@/lib/server/sandbox/types";
+
+const CAPABILITIES = [
+  { id: "sandbox.execute", label: "Run untrusted code in isolated sandboxes", description: "Foundry PoCs, exploit replays, fuzzing" },
+];
+const MODULES: ConnectorManifest["compatibleModules"] = ["watchtower", "investigator", "agents"];
+
+function sandboxAdapter(id: SandboxProviderId, manifest: Omit<ConnectorManifest, "id" | "category" | "capabilities" | "compatibleModules" | "authKind" | "scope" | "publisher">): ConnectorAdapter {
+  return {
+    manifest: {
+      id,
+      category: "sandbox",
+      capabilities: CAPABILITIES,
+      compatibleModules: MODULES,
+      authKind: "api_key",
+      scope: "org",
+      publisher: "ChainRivals",
+      ...manifest,
+    },
+    validateConfig(_config, credentials) {
+      return validateSandboxCredentials(id, credentials);
+    },
+    async healthCheck(credentials) {
+      const h = await sandboxHealth(id, credentials);
+      return { ok: h.ok, health: h.ok ? "healthy" : "error", message: h.message };
+    },
+  };
+}
+
+export const vercelSandboxAdapter = sandboxAdapter("vercel_sandbox", {
+  name: "Vercel Sandbox",
+  tagline: "Firecracker microVMs with a runtime domain firewall",
+  description:
+    "Runs Security Lab PoCs and Investigator exploit replays in ephemeral Vercel Sandbox microVMs. Egress is tightened to the RPC relay after toolchain setup, so untrusted code can't phone home.",
+  icon: "Box",
+  featured: true,
+  docsUrl: "https://vercel.com/docs/vercel-sandbox",
+  setupHints: [
+    "Create an access token at vercel.com/account/tokens (scope it to the team).",
+    "Team ID: Team Settings → General. Project ID: Project Settings → General (any project; sandboxes are billed to it).",
+  ],
+  credentialFields: [
+    { key: "token", label: "Vercel access token", type: "password", required: true },
+    { key: "team_id", label: "Team ID", type: "text", required: true, placeholder: "team_…" },
+    { key: "project_id", label: "Project ID", type: "text", required: true, placeholder: "prj_…" },
+  ],
+});
+
+export const e2bAdapter = sandboxAdapter("e2b", {
+  name: "E2B",
+  tagline: "Secure cloud sandboxes for AI-generated code",
+  description:
+    "Runs PoCs in E2B Firecracker sandboxes with deny-by-default egress that is narrowed to the RPC relay before untrusted code executes. Optionally point at a custom template with Foundry pre-installed.",
+  icon: "Cpu",
+  featured: true,
+  docsUrl: "https://e2b.dev/docs",
+  setupHints: ["Create an API key in the E2B dashboard → API Keys.", "Optional: a template ID with Foundry pre-installed speeds up runs."],
+  credentialFields: [
+    { key: "api_key", label: "E2B API key", type: "password", required: true, placeholder: "e2b_…" },
+    { key: "template", label: "Template (optional)", type: "text", placeholder: "base" },
+  ],
+});
+
+export const daytonaAdapter = sandboxAdapter("daytona", {
+  name: "Daytona",
+  tagline: "Fast, ephemeral dev sandboxes",
+  description:
+    "Runs PoCs in ephemeral Daytona sandboxes. Daytona fixes the domain allowlist at creation, so the toolchain hosts and the RPC relay share one allowlist (reported as static egress).",
+  icon: "Server",
+  docsUrl: "https://www.daytona.io/docs",
+  setupHints: ["Create an API key at app.daytona.io → Keys.", "Optional: an image with Foundry pre-installed (e.g. your own build of runner/Dockerfile)."],
+  credentialFields: [
+    { key: "api_key", label: "Daytona API key", type: "password", required: true },
+    { key: "api_url", label: "API URL (optional)", type: "url", placeholder: "https://app.daytona.io/api" },
+    { key: "target", label: "Region / target (optional)", type: "text", placeholder: "us" },
+    { key: "image", label: "Image (optional)", type: "text", placeholder: "ghcr.io/your-org/foundry-sandbox:latest" },
+  ],
+});
+
+export const railwayRunnerAdapter = sandboxAdapter("railway_runner", {
+  name: "Railway",
+  tagline: "Host the open-source ChainRivals Runner on Railway",
+  description:
+    "Deploy the ChainRivals Runner (runner/ in the repo — Foundry, forge-std and common solc builds baked in) as a Railway service and connect it here. Each sandbox gets its own directory and unprivileged uid; Railway does not offer per-sandbox egress control, so egress is reported as unenforced.",
+  icon: "TrainFront",
+  featured: true,
+  docsUrl: "https://docs.railway.com/guides/dockerfiles",
+  setupHints: [
+    "Railway → New Project → Deploy from GitHub repo → set Root Directory to /runner (railway.json is picked up).",
+    "Add variable RUNNER_TOKEN (32+ random chars), generate a public domain, then paste the URL + token here.",
+  ],
+  credentialFields: [
+    { key: "url", label: "Runner URL", type: "url", required: true, placeholder: "https://chainrivals-runner.up.railway.app" },
+    { key: "token", label: "RUNNER_TOKEN", type: "password", required: true },
+  ],
+});
+
+export const chainrivalsRunnerAdapter = sandboxAdapter("chainrivals_runner", {
+  name: "ChainRivals Runner (self-hosted)",
+  tagline: "Your own sandbox runner — Docker, Fly.io, Render or a VPS",
+  description:
+    "Run sandboxes on your own infrastructure with the open-source ChainRivals Runner. With NET_ADMIN (docker compose profile `lab`) it enforces per-sandbox egress via iptables; contract code never leaves your servers.",
+  icon: "Container",
+  docsUrl: "https://github.com/Isomkevin/chain-rival-checker/blob/main/docs/SANDBOXES.md",
+  setupHints: [
+    "docker compose --profile lab up -d runner (see docs/SANDBOXES.md), or build runner/Dockerfile on Fly.io / Render.",
+    "Use the same RUNNER_TOKEN here. Internal URLs (http://runner:8787) work when ChainRivals runs in the same compose network.",
+  ],
+  credentialFields: [
+    { key: "url", label: "Runner URL", type: "url", required: true, placeholder: "http://runner:8787" },
+    { key: "token", label: "RUNNER_TOKEN", type: "password", required: true },
+  ],
+});
+
+export const locciAdapter = sandboxAdapter("locci", {
+  name: "Locci Box",
+  tagline: "Long-lived microVMs for agents, with a persistent /workspace",
+  description:
+    "Runs PoCs in Locci microVMs. Each account gets one warm box (Foundry, solc and forge-std stay installed) and every run gets its own directory, deleted afterwards. Locci boxes have open outbound internet and no per-box firewall yet, so ChainRivals only runs them with the read-only RPC relay: your RPC key never enters the box (egress reported as unenforced).",
+  icon: "Box",
+  featured: true,
+  docsUrl: "https://box.locci.cloud",
+  setupHints: [
+    "Create an API key at box.locci.cloud (or: npm i -g @locci/box && loccibox login, then loccibox keys create).",
+    "ChainRivals must be reachable over public https (APP_URL) so the box can use the RPC relay.",
+  ],
+  credentialFields: [
+    { key: "api_key", label: "Locci API key", type: "password", required: true },
+    { key: "url", label: "API URL (optional)", type: "url", placeholder: "https://box.locci.cloud" },
+    { key: "pool", label: "Warm pool (on/off, optional)", type: "text", placeholder: "on" },
+  ],
+});
+
+export const locciSelfHostedAdapter = sandboxAdapter("locci_self_hosted", {
+  name: "Locci Box (self-hosted microVMs)",
+  tagline: "Your own microVM sandboxes — Locci on microsandbox, on a KVM host",
+  description:
+    "Deploy Locci (MIT, built on microsandbox/libkrun) on your own Linux server with KVM and connect it here: hardware-isolated microVMs on your infrastructure, with the same warm pool as Locci Cloud. Use it as the microVM failover for Locci Cloud. Egress is reported as unenforced (Locci blocks host networks but not the internet).",
+  icon: "Container",
+  docsUrl: "https://github.com/miketeddyomondi/locci-box",
+  setupHints: [
+    "On a Linux host with /dev/kvm: deploy locci-box (see its docs/DEPLOYMENT.md), create an API key, and expose it over https.",
+    "Locci refuses private networks from inside boxes, so the RPC relay must be on a public URL (APP_URL or SANDBOX_RELAY_BASE_URL).",
+  ],
+  credentialFields: [
+    { key: "url", label: "Locci URL", type: "url", required: true, placeholder: "https://locci.your-domain.com" },
+    { key: "api_key", label: "Locci API key", type: "password", required: true },
+    { key: "pool", label: "Warm pool (on/off, optional)", type: "text", placeholder: "on" },
+  ],
+});
+
+export const sandboxAdapters: ConnectorAdapter[] = [vercelSandboxAdapter, e2bAdapter, daytonaAdapter, locciAdapter, locciSelfHostedAdapter, railwayRunnerAdapter, chainrivalsRunnerAdapter];

@@ -1,0 +1,58 @@
+# Self-hosted ChainRivals WatchTower (Community edition).
+#   cp .env.example .env   # fill in Supabase + AI + explorer keys
+#   docker compose up -d --build
+#   docker compose --profile lab up -d   # also start a local Anvil fork for Security Lab
+services:
+  watchtower:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_CHAINRIVALS_EDITION: community
+        NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL: ${NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL:-}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_SUPABASE_PROJECT_ID: ${NEXT_PUBLIC_SUPABASE_PROJECT_ID:-}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:8080}
+        NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID:-}
+        NEXT_PUBLIC_DEFAULT_EVM_RPC_URL: ${NEXT_PUBLIC_DEFAULT_EVM_RPC_URL:-}
+    image: chainrivals/watchtower:local
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_CHAINRIVALS_EDITION: community
+      # When the lab profile is running, Security Lab forks via the bundled Anvil.
+      EVM_FORK_RPC_URL: ${EVM_FORK_RPC_URL:-}
+      # Sandbox runner on the same compose network (lab profile). Leave empty to use Connectors only.
+      CHAINRIVALS_RUNNER_URL: ${CHAINRIVALS_RUNNER_URL:-}
+      CHAINRIVALS_RUNNER_TOKEN: ${CHAINRIVALS_RUNNER_TOKEN:-}
+      # Set to http://watchtower:8080 when using the compose runner (keeps RPC keys out of sandboxes).
+      SANDBOX_RELAY_BASE_URL: ${SANDBOX_RELAY_BASE_URL:-}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # Sandbox runner for Security Lab PoCs / exploit replays (Foundry baked in).
+  # Connect it in /connectors → "ChainRivals Runner (self-hosted)" with URL http://runner:8787,
+  # or set CHAINRIVALS_RUNNER_URL / CHAINRIVALS_RUNNER_TOKEN below.
+  runner:
+    profiles: ["lab"]
+    build: ./runner
+    image: chainrivals/runner:local
+    environment:
+      # Required (32+ chars); the runner refuses to start without it.
+      RUNNER_TOKEN: ${CHAINRIVALS_RUNNER_TOKEN:-}
+      RUNNER_EGRESS_MODE: iptables
+      RUNNER_MAX_SANDBOXES: ${RUNNER_MAX_SANDBOXES:-4}
+    # NET_ADMIN lets the runner enforce per-sandbox egress with iptables (scoped to its own netns).
+    cap_add: ["NET_ADMIN"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /sandboxes:size=4g,mode=0711
+    restart: unless-stopped
+
+  anvil:
+    profiles: ["lab"]
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--fork-url", "${ANVIL_FORK_URL:-}"]
+    ports:
+      - "8545:8545"
+    restart: unless-stopped

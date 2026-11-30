@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "graphify-mcp",
+      "args": [
+        "REPLACE_WITH_ABSOLUTE_PATH_TO_REPO/graphify-out/graph.json"
+      ]
+    }
+  }
+}
