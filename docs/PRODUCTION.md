@@ -1,9 +1,10 @@
 # Production release gate
 
-Deploy the Next.js app to Vercel only after the following checks pass.
+Deploy the Next.js app to Vercel only after the following checks pass. For the step-by-step deployment (Vercel or Docker), start at **[DEPLOY.md](DEPLOY.md)**; this page is the gate you check it against.
 
 | Related doc | Use it for |
 | --- | --- |
+| [DEPLOY.md](DEPLOY.md) | Step-by-step deployment, Vercel or Docker |
 | [ENV_SETUP.md](ENV_SETUP.md) | How to obtain and paste each key |
 | [GETTING_STARTED.md](GETTING_STARTED.md) | Local development first |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Health 503, RPC 429, auth/billing failures |
@@ -16,6 +17,7 @@ Deploy the Next.js app to Vercel only after the following checks pass.
 - [Accounts, quotas, billing](#accounts-quotas-wallet-sign-in-and-billing)
 - [Optional external-data contracts](#optional-external-data-contracts)
 - [Connectors Marketplace](#connectors-marketplace)
+- [Editions and sandboxes](#editions-and-sandboxes)
 - [Vercel setup](#vercel-setup)
 - [Smoke test](#smoke-test)
 
@@ -26,6 +28,8 @@ Deploy the Next.js app to Vercel only after the following checks pass.
 - `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for EVM wallet connection.
 - `NEXT_PUBLIC_APP_URL` and `APP_URL` set to the deployed HTTPS origin.
 - `SUI_MAINNET_RPC_URL` and `SUI_TESTNET_RPC_URL` when those networks are exposed.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (see below) and `CONNECTORS_ENCRYPTION_KEY` (32-byte hex).
+- `NEXT_PUBLIC_CHAINRIVALS_EDITION` (`community` for self-hosted WatchTower).
 - `SOLANA_MAINNET_RPC_URL` (recommended): Solana's public RPC rate-limits cloud hosts such as Vercel. NEAR works without configuration (FastNEAR, falling back to `rpc.mainnet.near.org`); `NEAR_MAINNET_RPC_URL` overrides it.
 
 Set each secret for both Preview and Production, then redeploy. Never prefix server secrets with `NEXT_PUBLIC_`.
@@ -37,7 +41,7 @@ Set each secret for both Preview and Production, then redeploy. Never prefix ser
 ### Accounts, quotas, wallet sign-in, and billing
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` enable accounts, durable monthly quotas, wallet sign-in, and run traces. Without the service-role key, quotas are enforced per server instance only, which is not sufficient for a public deployment.
-- Apply every migration in `supabase/migrations/` (`supabase db push`). `20261118000000_wallet_auth_usage_billing.sql` removes client write access to `profiles` and `usage`; without it, a signed-in user could set their own tier to Pro.
+- Apply every migration in `supabase/migrations/` (`supabase db push`); the ordered list is in [DATABASE.md](DATABASE.md#migration-map). `20261118000000_wallet_auth_usage_billing.sql` removes client write access to `profiles` and `usage`; without it, a signed-in user could set their own tier to Pro.
 - Optional: `WALLET_AUTH_SECRET` (32+ chars) and `WALLET_AUTH_EMAIL_DOMAIN`.
 - Optional Pro billing: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (a recurring price), and `STRIPE_WEBHOOK_SECRET`. Add a Stripe webhook endpoint at `https://<your-domain>/api/billing/webhook` for `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`, and enable the Stripe Customer Portal so Pro users can cancel.
 
@@ -124,12 +128,18 @@ CRON_SECRET=<optional bearer for /api/cron/connector-deliveries>
 
 Modules never receive raw connector secrets; they call capability APIs with module grants (`install ≠ grant`).
 
+## Editions and sandboxes
+
+- **Edition:** `/api/health` reports `edition`; confirm it matches the deployment. See [EDITIONS.md](EDITIONS.md).
+- **Sandboxes (optional):** apply `20261126000000_sandbox_runs.sql`, connect a provider in **/connectors → Sandboxes & Compute** (or set its env vars — [ENV_SETUP §9](ENV_SETUP.md#9-sandboxes-foundry-pocs)), and grant it to Security Lab. Point `SANDBOX_RPC_URL_<chainId>` at an archive RPC. The relay (`SANDBOX_RPC_MODE=relay`/`auto`) needs a public HTTPS `APP_URL` or `SANDBOX_RELAY_BASE_URL`. Sandbox routes declare a 300-second duration. Details: [SANDBOXES.md](SANDBOXES.md).
+
 ## Vercel setup
 
 1. Import your fork of `Isomkevin/chainrivals-community` into Vercel as a Next.js project.
 2. Add the required variables to both **Preview** and **Production** environments.
 3. Set `APP_URL` and `NEXT_PUBLIC_APP_URL` to the deployment's canonical HTTPS URL.
-4. Redeploy after every environment-variable change.
+4. Leave the build command alone (`vercel.json` pins `next build`), and keep the crons from `vercel.json` (`CRON_SECRET` protects them).
+5. Redeploy after every environment-variable change.
 
 ## Smoke test
 
@@ -140,7 +150,9 @@ Modules never receive raw connector secrets; they call capability APIs with modu
 5. Scan a Solana program (e.g. `JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4`) and a NEAR contract (e.g. `v2.ref-finance.near`). The Evidence tab should show the upgrade authority and Anchor IDL summary, and the NEAR access-key and code-hash details respectively.
 6. As a guest, exceed the free scan quota and confirm the API returns HTTP 429 and the upgrade dialog appears. If Stripe is configured, complete a test-mode checkout and confirm the account shows **Pro**.
 7. If configured, validate the Solana/Stellar deployment discovery and Threat Monitor feed with known records.
-8. Repeat the checks in a Vercel Preview deployment, then Production.
+8. If a sandbox provider is configured, press **Test sandbox** in Security Lab's Foundry panel: the toolchain installs, `forge` runs, and the egress check passes. Then run a Foundry PoC from a finding.
 
-The multi-analyst research and normal AI routes declare a 60-second function duration; choose a Vercel plan/runtime that supports that duration.
+10. Repeat the checks in a Vercel Preview deployment, then Production.
+
+The multi-analyst research and normal AI routes declare a 60-second function duration and the sandbox routes 300 seconds; choose a Vercel plan/runtime that supports those durations.
 

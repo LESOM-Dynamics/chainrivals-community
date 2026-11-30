@@ -3,7 +3,8 @@
 This guide walks through getting every key ChainRivals needs, where to put it in Vercel **or** `.env.local`, and how to confirm it works.
 
 - New to the repo? Start with [GETTING_STARTED.md](GETTING_STARTED.md) (minimal keys only).
-- Shipping? Use [PRODUCTION.md](PRODUCTION.md) as the release checklist — this file is the how-to behind each variable.
+- Deploying? Follow [DEPLOY.md](DEPLOY.md) end to end; [PRODUCTION.md](PRODUCTION.md) is the release gate. This file is the how-to behind each variable.
+- Looking for one variable? Jump to the [variable reference](#variable-reference).
 - Docs index: [README.md](README.md)
 
 Examples below use `https://<your-app>.vercel.app`; replace it with your own domain.
@@ -17,7 +18,8 @@ Examples below use `https://<your-app>.vercel.app`; replace it with your own dom
 5. [Supabase](#3-supabase-accounts-sign-in-quotas)
 6. [Sui RPC](#4-sui-rpc-required-for-sui-scans) · [Solana RPC](#5-solana-rpc-strongly-recommended)
 7. [App URL](#6-app-url) · [Optional integrations](#7-optional-integrations)
-8. [Final check](#final-check)
+8. [Edition](#8-edition-community-or-cloud) · [Sandboxes](#9-sandboxes-foundry-pocs)
+9. [Final check](#final-check) · [Variable reference](#variable-reference)
 
 ### Local development tip
 
@@ -36,7 +38,7 @@ Open `https://<your-domain>/api/health` to see which of the checked items are se
 | 4 | Sui RPC provider | `SUI_MAINNET_RPC_URL`, `SUI_TESTNET_RPC_URL` | Sui scans fail outright (no public fallback) | Free tiers |
 | 5 | Solana RPC provider | `SOLANA_MAINNET_RPC_URL`, `SOLANA_DEVNET_RPC_URL` | Works today on the public RPC, but it rate-limits Vercel under real traffic | Free tiers |
 | 6 | App URL | `APP_URL`, `NEXT_PUBLIC_APP_URL` | Wallet sign-in messages and Stripe redirects use the wrong domain | — |
-| 7 | Optional | Stripe, Tenderly, threat feeds, indexers, Connectors vault | Pro billing, Security Lab fork simulation, Threat Monitor, Marketplace connectors, wallet deployment discovery | Varies |
+| 7 | Optional | Stripe, Tenderly, threat feeds, indexers, Connectors vault, sandbox providers | Pro billing, Security Lab fork simulation and Foundry PoCs, Threat Monitor, Marketplace connectors, wallet deployment discovery | Varies |
 
 Already configured on the live site: AI (OpenAI and Gemini). NEAR needs no keys (it uses FastNEAR, falling back to `rpc.mainnet.near.org`).
 
@@ -223,9 +225,49 @@ Optional: set `GITHUB_TOKEN` (classic or fine-grained read-only) to raise GitHub
 | Threat Monitor | `FORTA_API_KEY` + `FORTA_BOT_IDS`, or `THREAT_INTEL_FEED_URL`, or `THREAT_INTEL_SOURCES_JSON` | Forta: [app.forta.network](https://app.forta.network) → API keys; pick bot IDs from the Forta bot directory. Other licensed feeds: see the JSON format in [PRODUCTION.md](PRODUCTION.md#multi-source-threat-intake). |
 | Wallet deployment discovery | `SOLANA_PROGRAM_INDEXER_URL`, `STELLAR_CONTRACT_INDEXER_URL`, `NEAR_CONTRACT_INDEXER_URL` (+ `_TOKEN`) | Your own indexer endpoint returning the JSON shapes in [PRODUCTION.md](PRODUCTION.md#optional-external-data-contracts). Without it, discovery reports that it is unavailable rather than guessing. |
 | Solana verified Rust ingest | `GITHUB_TOKEN` (optional) | GitHub → Settings → Developer settings → Personal access tokens (read-only `contents` is enough). Raises API rate limits when OtterSec-linked repos are pulled into Evidence. |
-| Extra AI fallbacks | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (+ `*_MODEL`) | [console.anthropic.com](https://console.anthropic.com) → API keys; [openrouter.ai/keys](https://openrouter.ai/keys). `AI_FALLBACK_ORDER` controls the order the providers are tried in. |
+| Extra AI fallbacks | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` (+ `CLAUDE_MODEL`, `GEMINI_MODEL`, `OPENROUTER_MODEL`) | [console.anthropic.com](https://console.anthropic.com) → API keys; [aistudio.google.com/apikey](https://aistudio.google.com/apikey); [openrouter.ai/keys](https://openrouter.ai/keys). `AI_FALLBACK_ORDER` controls the order the providers are tried in. |
 | Dedicated NEAR / Aptos nodes | `NEAR_MAINNET_RPC_URL`, `NEAR_TESTNET_RPC_URL`, `APTOS_MAINNET_FULLNODE_URL`, `APTOS_TESTNET_FULLNODE_URL` | Only if the public defaults start rate-limiting you. |
 | ChainRivals Signal (Briefs) | `RESEND_API_KEY`, `BRIEFS_FROM_EMAIL`, `BRIEFS_ADMIN_EMAILS` | [resend.com](https://resend.com) → API key + verified domain for confirm emails. Comma-separated admin emails bootstrap `/briefs/studio` until `profiles.platform_role` is set. Apply `20261124100000_briefs_signal.sql`. See [briefs.md](briefs.md). |
+
+## 8. Edition (Community or Cloud)
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_CHAINRIVALS_EDITION` | `community` (default; open-source WatchTower) |
+| `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL` | Optional. Where **Escalate to Investigator** sends incidents (your ChainRivals Cloud workspace). |
+| `NEXT_PUBLIC_INVESTIGATOR_SALES_URL` | Optional. Pricing or incident-intake page shown on the Investigator upsell. |
+
+These are public build-time values: redeploy (or rebuild the Docker image) after changing them.
+
+**Check:** `/api/health` includes `"edition": "<value>"`. See [EDITIONS.md](EDITIONS.md).
+
+## 9. Sandboxes (Foundry PoCs)
+
+Security Lab runs Foundry proof-of-concept tests in an isolated sandbox. Easiest path: connect a provider in **/connectors → Sandboxes & Compute** and grant it to Security Lab. The variables below are the env fallback.
+
+| Provider | Variables | Where to get them |
+|---|---|---|
+| ChainRivals Runner (self-hosted / Railway) | `CHAINRIVALS_RUNNER_URL`, `CHAINRIVALS_RUNNER_TOKEN` | Deploy `runner/` ([runner/README.md](../runner/README.md)); the token is the `RUNNER_TOKEN` you set there (`openssl rand -hex 32`). |
+| Vercel Sandbox | `VERCEL_SANDBOX_TOKEN`, `VERCEL_SANDBOX_TEAM_ID`, `VERCEL_SANDBOX_PROJECT_ID` | Vercel → **Account Settings → Tokens**; team ID under **Team Settings**; project ID under **Project Settings**. |
+| E2B | `E2B_API_KEY`, optional `E2B_TEMPLATE`, `E2B_DOMAIN` | [e2b.dev/dashboard](https://e2b.dev/dashboard) → API keys. |
+| Daytona | `DAYTONA_API_KEY`, optional `DAYTONA_API_URL`, `DAYTONA_TARGET` | [app.daytona.io](https://app.daytona.io) → Keys. |
+| Locci Box | `LOCCI_API_KEY`, optional `LOCCI_API_URL`, `LOCCI_POOL`; self-hosted: `LOCCI_SELF_HOSTED_URL`, `LOCCI_SELF_HOSTED_API_KEY` | [box.locci.cloud](https://box.locci.cloud). Relay mode only. |
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SANDBOX_PROVIDER` | first configured | Which provider to use when several are set |
+| `SANDBOX_FAILOVER` | `safe` | `safe` / `any` / `off` — see [SANDBOXES.md](SANDBOXES.md#failover) |
+| `SANDBOX_RPC_URL_1` | chain public RPC | Upstream RPC per chain ID; use an **archive** endpoint for historical forks |
+| `SANDBOX_RPC_MODE` | `auto` | `relay` keeps RPC keys out of sandboxes and blocks broadcasts; needs a public HTTPS `APP_URL` or `SANDBOX_RELAY_BASE_URL` |
+| `SANDBOX_RELAY_BASE_URL` | `APP_URL` | Base URL the sandbox uses to reach `/api/sandbox/rpc/*` (e.g. `http://watchtower:8080` in Docker) |
+| `SANDBOX_RELAY_SECRET` | `CONNECTORS_ENCRYPTION_KEY` | Signs run-scoped relay tokens |
+| `SANDBOX_ALLOW_DIRECT_RPC` | unset | `1` lets relay-only providers run with direct RPC (not recommended) |
+| `SANDBOX_FOUNDRY_VERSION`, `SANDBOX_FORGE_STD_REF`, `SANDBOX_FORGE_STD_URL` | `stable`, `v1.9.7`, GitHub | Toolchain pins; the URL is an optional forge-std mirror |
+| `SANDBOX_SMOKE_PROBE_URL` | `https://example.com` | Host the **Test sandbox** egress check expects to be blocked |
+
+Apply `20261126000000_sandbox_runs.sql` so runs are stored.
+
+**Check:** Security Lab → Foundry sandbox → **Test sandbox** passes. From your machine: `bun run sandbox:live`. Full guide: [SANDBOXES.md](SANDBOXES.md).
 
 ## Final check
 
@@ -234,3 +276,98 @@ After the last redeploy (or after filling `.env.local` and restarting `bun run d
 1. `/api/health` returns HTTP 200 with `"status": "ready"`.
 2. Work through the smoke test in [PRODUCTION.md](PRODUCTION.md#smoke-test) on a Preview deployment, then on Production.
 3. If something fails, use [TROUBLESHOOTING.md](TROUBLESHOOTING.md) before changing unrelated config.
+
+## Variable reference
+
+Every variable in [`.env.example`](../.env.example), in the same order. *Public* variables are compiled into the browser bundle; never put a secret in one.
+
+| Variable | Scope | Section |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_PROJECT_ID` | public (build time) | [Supabase](#3-supabase-accounts-sign-in-quotas) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public (build time) | [Supabase](#3-supabase-accounts-sign-in-quotas) |
+| `NEXT_PUBLIC_SUPABASE_URL` | public (build time) | [Supabase](#3-supabase-accounts-sign-in-quotas) |
+| `SUPABASE_SERVICE_ROLE_KEY` | server secret | [Supabase](#3-supabase-accounts-sign-in-quotas) |
+| `AGENT_TRACE_CONSOLE` | server | [Supabase](#3-supabase-accounts-sign-in-quotas) |
+| `WALLET_AUTH_SECRET` | server secret | [Wallet sign-in](#3d-wallet-sign-in-secret-recommended) |
+| `WALLET_AUTH_EMAIL_DOMAIN` | server | [Wallet sign-in](#3d-wallet-sign-in-secret-recommended) |
+| `STRIPE_SECRET_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `STRIPE_PRICE_ID` | server | [Optional integrations](#7-optional-integrations) |
+| `STRIPE_WEBHOOK_SECRET` | server secret | [Optional integrations](#7-optional-integrations) |
+| `CONNECTORS_ENCRYPTION_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `CRON_SECRET` | server secret | [Optional integrations](#7-optional-integrations) |
+| `EXA_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `TAVILY_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `OPENAI_API_KEY` | server secret | [AI providers](#7-optional-integrations) |
+| `OPENAI_MODEL` | server | [AI providers](#7-optional-integrations) |
+| `AI_FALLBACK_ORDER` | server | [AI providers](#7-optional-integrations) |
+| `ANTHROPIC_API_KEY` | server secret | [AI providers](#7-optional-integrations) |
+| `CLAUDE_MODEL` | server | [AI providers](#7-optional-integrations) |
+| `GEMINI_API_KEY` | server secret | [AI providers](#7-optional-integrations) |
+| `GEMINI_MODEL` | server | [AI providers](#7-optional-integrations) |
+| `OPENROUTER_API_KEY` | server secret | [AI providers](#7-optional-integrations) |
+| `OPENROUTER_MODEL` | server | [AI providers](#7-optional-integrations) |
+| `APP_URL` | server | [App URL](#6-app-url) |
+| `ETHERSCAN_API_KEY` | server secret | [EVM source](#1-etherscan-evm-verified-source) |
+| `BLOCKSCOUT_API_KEY` | server secret | [Arc / Blockscout](#1b-blockscout-arc-mainnet-and-arc-testnet) |
+| `SUI_MAINNET_RPC_URL` | server | [Sui RPC](#4-sui-rpc-required-for-sui-scans) |
+| `SUI_TESTNET_RPC_URL` | server | [Sui RPC](#4-sui-rpc-required-for-sui-scans) |
+| `SOLANA_MAINNET_RPC_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `SOLANA_DEVNET_RPC_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `GITHUB_TOKEN` | server secret | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `NEAR_MAINNET_RPC_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `NEAR_TESTNET_RPC_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `APTOS_MAINNET_FULLNODE_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `APTOS_TESTNET_FULLNODE_URL` | server | [Solana / NEAR / Aptos RPC](#5-solana-rpc-strongly-recommended) |
+| `SOLANA_PROGRAM_INDEXER_URL` | server | [Optional integrations](#7-optional-integrations) |
+| `SOLANA_PROGRAM_INDEXER_TOKEN` | server secret | [Optional integrations](#7-optional-integrations) |
+| `STELLAR_CONTRACT_INDEXER_URL` | server | [Optional integrations](#7-optional-integrations) |
+| `STELLAR_CONTRACT_INDEXER_TOKEN` | server secret | [Optional integrations](#7-optional-integrations) |
+| `NEAR_CONTRACT_INDEXER_URL` | server | [Optional integrations](#7-optional-integrations) |
+| `NEAR_CONTRACT_INDEXER_TOKEN` | server secret | [Optional integrations](#7-optional-integrations) |
+| `THREAT_INTEL_FEED_URL` | server | [Optional integrations](#7-optional-integrations) |
+| `THREAT_INTEL_FEED_TOKEN` | server secret | [Optional integrations](#7-optional-integrations) |
+| `FORTA_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `FORTA_BOT_IDS` | server | [Optional integrations](#7-optional-integrations) |
+| `THREAT_INTEL_SOURCES_JSON` | server | [Optional integrations](#7-optional-integrations) |
+| `THREAT_INTEL_BYOK_ALLOWED_HOSTS` | server | [Optional integrations](#7-optional-integrations) |
+| `RESEND_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `BRIEFS_FROM_EMAIL` | server | [Optional integrations](#7-optional-integrations) |
+| `BRIEFS_ADMIN_EMAILS` | server | [Optional integrations](#7-optional-integrations) |
+| `NEXT_PUBLIC_APP_URL` | public (build time) | [App URL](#6-app-url) |
+| `TENDERLY_ACCESS_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `TENDERLY_ACCOUNT_SLUG` | server | [Optional integrations](#7-optional-integrations) |
+| `TENDERLY_PROJECT_SLUG` | server | [Optional integrations](#7-optional-integrations) |
+| `EVM_FORK_RPC_URL` | server | [Optional integrations](#7-optional-integrations) |
+| `NEXT_PUBLIC_DEFAULT_EVM_RPC_URL` | public (build time) | [Optional integrations](#7-optional-integrations) |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | public (build time) | [WalletConnect](#2-reown--walletconnect-project-id) |
+| `NEXT_PUBLIC_CHAINRIVALS_EDITION` | public (build time) | [Edition](#8-edition-community-or-cloud) |
+| `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL` | public (build time) | [Edition](#8-edition-community-or-cloud) |
+| `NEXT_PUBLIC_INVESTIGATOR_SALES_URL` | public (build time) | [Edition](#8-edition-community-or-cloud) |
+| `SANDBOX_PROVIDER` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_FAILOVER` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `CHAINRIVALS_RUNNER_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `CHAINRIVALS_RUNNER_TOKEN` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `VERCEL_SANDBOX_TOKEN` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `VERCEL_SANDBOX_TEAM_ID` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `VERCEL_SANDBOX_PROJECT_ID` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `E2B_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `E2B_TEMPLATE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `E2B_DOMAIN` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DAYTONA_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DAYTONA_API_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DAYTONA_TARGET` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `LOCCI_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `LOCCI_API_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `LOCCI_SELF_HOSTED_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `LOCCI_SELF_HOSTED_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `LOCCI_POOL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_RPC_URL_1` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_RPC_MODE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_RELAY_BASE_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_RELAY_SECRET` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_ALLOW_DIRECT_RPC` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_SMOKE_PROBE_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_FOUNDRY_VERSION` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_FORGE_STD_REF` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_FORGE_STD_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+

@@ -20,8 +20,10 @@ Hosted (ChainRivals Cloud): [chain-rival-checker.vercel.app](https://chain-rival
 | Day-to-day coding, adapters, tests | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Obtain API keys (local or Vercel) | [docs/ENV_SETUP.md](docs/ENV_SETUP.md) |
 | Fix health / RPC / auth issues | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
-| Ship to production | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
+| **Deploy it (Vercel or Docker)** | **[docs/DEPLOY.md](docs/DEPLOY.md)** |
+| Release gate + smoke test | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
 | Self-host WatchTower (Docker) | [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) |
+| Run Foundry PoCs in sandboxes | [docs/SANDBOXES.md](docs/SANDBOXES.md) |
 | Community vs Cloud editions | [docs/EDITIONS.md](docs/EDITIONS.md) |
 | **Full docs index (everything)** | **[docs/README.md](docs/README.md)** |
 
@@ -36,7 +38,7 @@ bun run dev
 
 Open [http://localhost:8080](http://localhost:8080) → scan `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48` on Ethereum → confirm **Evidence** shows Solidity source.
 
-Need every variable explained? Use [`.env.example`](.env.example) + [ENV_SETUP.md](docs/ENV_SETUP.md).
+Need every variable explained? Use [`.env.example`](.env.example) + [ENV_SETUP.md](docs/ENV_SETUP.md#variable-reference). Ready to ship? [DEPLOY.md](docs/DEPLOY.md).
 
 ---
 

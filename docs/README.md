@@ -11,6 +11,7 @@ Everything in one place. Start at the top of your column.
 | 3 | [Architecture](ARCHITECTURE.md) | Where code lives; how a scan flows |
 | 4 | [Development](DEVELOPMENT.md) | How to change adapters, APIs, UI, tests |
 | 5 | [Contributing](../CONTRIBUTING.md) | PR bar and safety rules |
+| 6 | [Deploy](DEPLOY.md) | It runs on Vercel or your own server |
 
 ---
 
@@ -45,9 +46,11 @@ Everything in one place. Start at the top of your column.
 | Doc | Covers |
 | --- | --- |
 | [GETTING_STARTED.md](GETTING_STARTED.md) | Minimal local setup |
-| [ENV_SETUP.md](ENV_SETUP.md) | Obtain every key (local + Vercel) |
+| [DEPLOY.md](DEPLOY.md) | **Deploy end to end** — Vercel + Supabase or Docker |
+| [ENV_SETUP.md](ENV_SETUP.md) | Obtain every key (local + Vercel); full variable reference |
 | [PRODUCTION.md](PRODUCTION.md) | Release gate + smoke test |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Run WatchTower on your own infrastructure (Docker) |
+| [runner/README.md](../runner/README.md) | Deploy the sandbox runner (Railway / Docker) |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptom → fix |
 | [TESTING.md](TESTING.md) | Vitest, smoke, known-good addresses |
 
@@ -85,8 +88,11 @@ ChainRivals is **read-only triage**, not audit certification.
 | Stripe / Pro | [AUTH_BILLING.md](AUTH_BILLING.md) |
 | New API route list | [API.md](API.md) |
 | Fork simulation | [SECURITY_LAB.md](SECURITY_LAB.md) |
-| IR cases | [INVESTIGATOR.md](INVESTIGATOR.md) |
+| IR cases (Cloud) | [INVESTIGATOR.md](INVESTIGATOR.md) |
 | Slack / Forta / Exa | [CONNECTORS.md](CONNECTORS.md) |
 | Migration order | [DATABASE.md](DATABASE.md) |
 | Health 503 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
-| Deploy checklist | [PRODUCTION.md](PRODUCTION.md) |
+| Deploy step by step | [DEPLOY.md](DEPLOY.md) |
+| Release gate / smoke test | [PRODUCTION.md](PRODUCTION.md) |
+| One env variable | [ENV_SETUP.md § Variable reference](ENV_SETUP.md#variable-reference) |
+| Sandbox providers | [SANDBOXES.md](SANDBOXES.md) |

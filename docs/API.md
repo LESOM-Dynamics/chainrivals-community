@@ -50,6 +50,18 @@ Agent internals: [AI_AGENTS.md](AI_AGENTS.md).
 
 Requires `authorized: true` in body. Details: [SECURITY_LAB.md](SECURITY_LAB.md).
 
+### Sandboxes (Foundry PoCs)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/simulation/foundry` | Sandbox providers available to Security Lab, templates |
+| `POST` | `/api/simulation/foundry` | Run a Foundry PoC (template or custom test) in a sandbox; up to 300 s |
+| `GET` | `/api/simulation/foundry/runs` | Recent sandbox runs (results + evidence hash) |
+| `POST` | `/api/sandbox/smoke` | "Test sandbox": toolchain install, `forge` run, egress check |
+| `POST` | `/api/sandbox/rpc/[token]` | Read-only JSON-RPC relay used from inside sandboxes (run-scoped HMAC token; broadcasts blocked) |
+
+Details: [SANDBOXES.md](SANDBOXES.md).
+
 ---
 
 ## Auth (wallet)
@@ -100,24 +112,20 @@ Full story: [CONNECTORS.md](CONNECTORS.md).
 
 ---
 
-## Investigator
+## Signal (Briefs)
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` / `POST` | `/api/investigations` | Cases |
-| `GET` / `PATCH` | `/api/investigations/[id]` | Case detail |
-| `POST` | `/api/investigations/[id]/trace` | Deterministic trace |
-| `POST` | `/api/investigations/[id]/evidence` | Evidence |
-| `POST` | `/api/investigations/[id]/timeline` | Timeline |
-| `POST` | `/api/investigations/[id]/tasks` | Tasks |
-| `POST` | `/api/investigations/[id]/findings` | Findings |
-| `POST` | `/api/investigations/[id]/interventions` | Interventions |
-| `POST` | `/api/investigations/[id]/agents` | Advisory agents |
-| `GET` / `POST` | `/api/entities` | Entities |
-| `GET` | `/api/interventions` | Board |
-| `PATCH` | `/api/interventions/[id]` | Update intervention |
+| `GET` | `/api/briefs` | Published articles |
+| `POST` | `/api/briefs/hit` | Record an article view |
+| `POST` | `/api/briefs/subscribe` | Start a newsletter subscription (sends confirm email) |
+| `GET` | `/api/briefs/subscribe/confirm` | Confirm link target |
+| `GET` / `POST` | `/api/briefs/unsubscribe` | Unsubscribe |
+| `GET` / `POST` | `/api/briefs/studio/articles` | Studio: list / create articles (editors only) |
+| `GET` / `PATCH` / `DELETE` | `/api/briefs/studio/articles/[id]` | Studio: manage one article |
+| `GET` | `/api/briefs/studio/subscribers` | Studio: subscriber list |
 
-Details: [INVESTIGATOR.md](INVESTIGATOR.md).
+Details: [briefs.md](briefs.md).
 
 ---
 
@@ -128,7 +136,6 @@ Authorized with `CRON_SECRET` (Bearer) when set. Scheduled in `vercel.json`.
 | Method | Path | Schedule (Hobby defaults) |
 | --- | --- | --- |
 | `GET` | `/api/cron/connector-deliveries` | Daily 00:00 UTC |
-| `GET` | `/api/cron/investigation-watch` | Daily 01:00 UTC |
 
 ---
 

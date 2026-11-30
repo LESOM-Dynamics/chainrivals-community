@@ -103,7 +103,10 @@ Then read [Product map](PRODUCT.md), [Architecture](ARCHITECTURE.md), and [Devel
 | Sign-in, durable quotas, History | Supabase URL + publishable key + service role + migrations |
 | Pro billing | Stripe secret, price ID, webhook secret |
 | Security Lab fork sim | Tenderly vars **or** `EVM_FORK_RPC_URL` |
-| Investigator cases | Supabase + Investigator migration (see [INVESTIGATOR.md](INVESTIGATOR.md)) |
+| Foundry PoCs in a sandbox | A sandbox provider in **/connectors** or its env vars + `sandbox_runs` migration ([SANDBOXES.md](SANDBOXES.md)); locally, `docker compose --profile lab up` runs the self-hosted runner |
+| Escalate incidents to Investigator | `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL` ([EDITIONS.md](EDITIONS.md)) |
+
+The edition defaults to `community` (`NEXT_PUBLIC_CHAINRIVALS_EDITION`).
 
 ## Useful commands
 
@@ -114,5 +117,10 @@ Then read [Product map](PRODUCT.md), [Architecture](ARCHITECTURE.md), and [Devel
 | `bun run typecheck` | TypeScript (`tsc --noEmit`) |
 | `bun run test` | Vitest unit/integration tests |
 | `bun run test:watch` | Vitest watch mode |
+| `bun run sandbox:live` | Check configured sandbox providers from your machine ([SANDBOXES.md](SANDBOXES.md)) |
+
+## Next: deploy
+
+When it works locally, follow **[DEPLOY.md](DEPLOY.md)** (Vercel or Docker).
 
 Production builds on Vercel use `next build` via `vercel.json`. Do not override the Vercel build command with `bun run build` — that path is for Lovable’s static export and drops `/api/*`. Details: [PRODUCTION.md](PRODUCTION.md).

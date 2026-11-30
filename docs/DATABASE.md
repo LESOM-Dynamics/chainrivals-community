@@ -1,6 +1,6 @@
 # Database (Supabase)
 
-ChainRivals uses Supabase Postgres for accounts, durable quotas, agent traces, connectors, and Investigator data. Without Supabase, the app still runs in guest mode with in-memory / per-instance quotas.
+ChainRivals uses Supabase Postgres for accounts, durable quotas, agent traces, connectors, Signal, sandbox runs. Without Supabase, the app still runs in guest mode with in-memory / per-instance quotas.
 
 ## Apply migrations
 
@@ -27,8 +27,8 @@ Keys: [ENV_SETUP.md](ENV_SETUP.md#3-supabase-accounts-sign-in-quotas).
 | `20260802000000_agent_runs.sql` | `agent_runs` for harness traces |
 | `20261118000000_wallet_auth_usage_billing.sql` | Wallet auth + locks client writes to `profiles`/`usage` (no self-Pro) |
 | `20261119000000_connectors_marketplace.sql` | Connectors installs, grants, deliveries |
-| `20261119180000_investigator_ir.sql` | Investigator IR tables |
 | `20261124100000_briefs_signal.sql` | Signal (Briefs): categories, articles, subscribers; `profiles.platform_role` |
+| `20261126000000_sandbox_runs.sql` | `sandbox_runs`: Foundry PoC results, provider, evidence hash |
 
 Always apply **all** migrations on a new environment. Skipping the billing/RLS migration is a security issue on public deploys.
 
@@ -39,8 +39,8 @@ Always apply **all** migrations on a new environment. Skipping the billing/RLS m
 | Accounts / tiers | `profiles`, `usage` | Server (service role); clients read own rows under RLS |
 | AI traces | `agent_runs` | Server only |
 | Connectors | installations, grants, delivery queue (see migration) | Server |
-| Investigator | cases, evidence, timeline, entities, interventions, … | Server / authenticated flows per migration RLS |
 | Signal (Briefs) | `briefs_categories`, `briefs_articles`, `briefs_subscribers` | Public reads published; writes via service-role studio APIs |
+| Sandboxes | `sandbox_runs` | Server (service role); RLS lets users read their own rows |
 
 Exact column definitions live in the SQL files — treat those as source of truth.
 

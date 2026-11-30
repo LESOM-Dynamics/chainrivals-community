@@ -27,4 +27,4 @@ Point it at your Cloud workspace with `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL`.
 
 ## Self-hosting
 
-See [SELF_HOSTING.md](SELF_HOSTING.md) and [SANDBOXES.md](SANDBOXES.md).
+Deploy guide: [DEPLOY.md](DEPLOY.md) (Vercel or Docker). Details: [SELF_HOSTING.md](SELF_HOSTING.md), [SANDBOXES.md](SANDBOXES.md).

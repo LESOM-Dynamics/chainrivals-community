@@ -3,6 +3,7 @@
 WatchTower is the open-source (AGPL-3.0) part of ChainRivals. Your contract
 evidence, alerts and findings stay on your infrastructure.
 Investigator (incident response and fund tracing) is Cloud-only — see [EDITIONS.md](EDITIONS.md).
+Prefer Vercel? See [DEPLOY.md](DEPLOY.md#a-vercel--supabase).
 
 ## Requirements
 
@@ -38,6 +39,10 @@ docker compose up -d --build
 curl http://localhost:8080/api/health   # → "status": "ready", "edition": "community"
 ```
 
+For a public install, put it behind a TLS reverse proxy (Caddy, nginx, Traefik), set
+`APP_URL` / `NEXT_PUBLIC_APP_URL` to the HTTPS origin and rebuild. Then run the
+[smoke test](DEPLOY.md#smoke-test).
+
 `NEXT_PUBLIC_*` values are baked in at build time, so rebuild after changing them.
 
 ### Security Lab fork simulations (optional)
@@ -65,6 +70,14 @@ delivery job yourself, for example with host cron:
 
 ```cron
 0 * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://localhost:8080/api/cron/connector-deliveries
+```
+
+### Updating
+
+```sh
+git pull
+supabase db push                 # apply any new migrations first
+docker compose up -d --build
 ```
 
 ## 4. Escalating incidents

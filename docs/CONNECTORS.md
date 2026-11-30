@@ -40,6 +40,7 @@ Providers: `src/lib/server/connectors/providers/`
 | Web research | Exa, Tavily | Exploit Intel external research (`unverified_web`) |
 | Collaboration | Slack, Teams, Discord, PagerDuty, Linear, Jira, Notion | Outbound notify / tickets |
 | Observability | Sentry, Alertmanager, Datadog, GitHub, GitLab | Inbound webhooks |
+| Sandboxes & Compute | ChainRivals Runner (self-hosted / Railway), Vercel Sandbox, E2B, Daytona, Locci Box | Security Lab Foundry PoCs ([SANDBOXES.md](SANDBOXES.md)) |
 | Coming soon | Listed in registry via `comingSoonAdapters` | UI shows as unavailable |
 
 ## APIs
