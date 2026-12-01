@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
-import { USAGE_LIMITS } from "@/lib/constants";
+import { PLANS, isPaidTier, type PlanLimits, type Tier } from "@/lib/pricing";
 import { authFetch } from "@/lib/authFetch";
 import { supabase } from "@/integrations/supabase/client";
 
 const USAGE_EVENT = "chainrivals:usage-changed";
 
 interface UsageState {
-  tier: "free" | "pro";
+  tier: Tier;
   scans: number;
   ai: number;
-  limits: { scans: number; aiAnalyses: number };
+  research: number;
+  sandboxRuns: number;
+  monitors: number;
+  limits: PlanLimits;
   billingEnabled: boolean;
+  suspended: boolean;
+  platformAdmin: boolean;
 }
 
-const INITIAL: UsageState = { tier: "free", scans: 0, ai: 0, limits: USAGE_LIMITS.free, billingEnabled: false };
+const INITIAL: UsageState = {
+  tier: "free",
+  scans: 0,
+  ai: 0,
+  research: 0,
+  sandboxRuns: 0,
+  monitors: 0,
+  limits: PLANS.free.limits,
+  billingEnabled: false,
+  suspended: false,
+  platformAdmin: false,
+};
 
 let shared: UsageState = INITIAL;
 let inflight: Promise<void> | null = null;
@@ -25,7 +41,18 @@ function loadUsage(): Promise<void> {
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => {
       if (!data || data.error) return;
-      shared = { tier: data.tier, scans: data.scans, ai: data.ai, limits: data.limits, billingEnabled: Boolean(data.billingEnabled) };
+      shared = {
+        tier: data.tier,
+        scans: data.scans ?? 0,
+        ai: data.ai ?? 0,
+        research: data.research ?? 0,
+        sandboxRuns: data.sandboxRuns ?? 0,
+        monitors: data.monitors ?? 0,
+        limits: { ...PLANS.free.limits, ...data.limits },
+        billingEnabled: Boolean(data.billingEnabled),
+        suspended: Boolean(data.suspended),
+        platformAdmin: Boolean(data.platformAdmin),
+      };
       listeners.forEach((l) => l(shared));
     })
     .catch(() => {})
@@ -66,7 +93,15 @@ export function useUsage() {
     aiCount: state.ai,
     scanLimit: state.limits.scans,
     aiLimit: state.limits.aiAnalyses,
-    isPro: state.tier === "pro",
+    tier: state.tier,
+    planName: PLANS[state.tier]?.name ?? "Free",
+    /** True on any paid plan (Pro, Protocol, Enterprise). */
+    isPro: isPaidTier(state.tier),
+    limits: state.limits,
+    sandboxRuns: state.sandboxRuns,
+    monitors: state.monitors,
+    suspended: state.suspended,
+    platformAdmin: state.platformAdmin,
     billingEnabled: state.billingEnabled,
     canScan: state.scans < state.limits.scans,
     canRunAiAnalysis: state.ai < state.limits.aiAnalyses,

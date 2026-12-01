@@ -219,7 +219,8 @@ Optional: set `GITHUB_TOKEN` (classic or fine-grained read-only) to raise GitHub
 
 | Feature | Variables | Where to get them |
 |---|---|---|
-| Pro billing | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard → **Developers → API keys** for the secret key. **Product catalog** → create a product with a *recurring* price → copy its `price_…` ID. **Developers → Webhooks** → add endpoint `https://<domain>/api/billing/webhook` with the three events listed in [PRODUCTION.md](PRODUCTION.md) → copy its signing secret (`whsec_…`). Use test-mode keys first. You can also connect Stripe in **/connectors** (Marketplace); env remains a fallback. |
+| Paid plans (Pro, Protocol) | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`; optional `STRIPE_PRICE_ID_YEARLY`, `STRIPE_PROTOCOL_PRICE_ID`, `STRIPE_PROTOCOL_PRICE_ID_YEARLY` | Stripe dashboard → **Developers → API keys** for the secret key. **Product catalog** → create one *recurring* price per plan and interval at the amounts in [PRICING.md](PRICING.md) (Pro $99/mo or $948/yr, Protocol $499/mo or $5,004/yr) → copy each `price_…` ID. Only Pro monthly is required; a plan/interval without a price is simply not offered. Enable plan switching in the **Customer portal** so customers can move between Pro and Protocol. **Developers → Webhooks** → add endpoint `https://<domain>/api/billing/webhook` with the three events listed in [PRODUCTION.md](PRODUCTION.md) → copy its signing secret (`whsec_…`). Use test-mode keys first. You can also connect Stripe in **/connectors** (Marketplace); env remains a fallback. |
+| Install heartbeat (self-hosted) | `CHAINRIVALS_TELEMETRY`, `CHAINRIVALS_TELEMETRY_URL` | Nothing to obtain. Self-hosted production installs send one anonymous heartbeat a day (version, edition, deployment type, yes/no feature flags). Set `CHAINRIVALS_TELEMETRY=off` (or `DO_NOT_TRACK=1`) to disable. See [TELEMETRY.md](TELEMETRY.md). |
 | Connectors Marketplace | `CONNECTORS_ENCRYPTION_KEY`, optional `CRON_SECRET`, optional `EXA_API_KEY` / `TAVILY_API_KEY` | Generate a 32+ byte hex secret for encrypting connector credentials. Apply `supabase/migrations/20261119000000_connectors_marketplace.sql`. Connect Supabase, Stripe, Exa, Tavily, Slack, and other providers at **/connectors**; env remains a fallback where noted. Optional `CRON_SECRET` authorizes `/api/cron/connector-deliveries`. See [PRODUCTION.md](PRODUCTION.md#connectors-marketplace). |
 | Security Lab fork simulation | `TENDERLY_ACCESS_KEY`, `TENDERLY_ACCOUNT_SLUG`, `TENDERLY_PROJECT_SLUG` | [dashboard.tenderly.co](https://dashboard.tenderly.co) → create a project. Both slugs appear in its URL (`/<account>/<project>`). **Account settings → Access tokens** → generate a key. Alternative: `EVM_FORK_RPC_URL` pointing at a self-hosted Anvil fork. |
 | Threat Monitor | `FORTA_API_KEY` + `FORTA_BOT_IDS`, or `THREAT_INTEL_FEED_URL`, or `THREAT_INTEL_SOURCES_JSON` | Forta: [app.forta.network](https://app.forta.network) → API keys; pick bot IDs from the Forta bot directory. Other licensed feeds: see the JSON format in [PRODUCTION.md](PRODUCTION.md#multi-source-threat-intake). |
@@ -293,8 +294,13 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `STRIPE_SECRET_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
 | `STRIPE_PRICE_ID` | server | [Optional integrations](#7-optional-integrations) |
 | `STRIPE_WEBHOOK_SECRET` | server secret | [Optional integrations](#7-optional-integrations) |
+| `STRIPE_PRICE_ID_YEARLY` | server | [Optional integrations](#7-optional-integrations) |
+| `STRIPE_PROTOCOL_PRICE_ID` | server | [Optional integrations](#7-optional-integrations) |
+| `STRIPE_PROTOCOL_PRICE_ID_YEARLY` | server | [Optional integrations](#7-optional-integrations) |
 | `CONNECTORS_ENCRYPTION_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
 | `CRON_SECRET` | server secret | [Optional integrations](#7-optional-integrations) |
+| `CHAINRIVALS_TELEMETRY` | server | [Optional integrations](#7-optional-integrations) |
+| `CHAINRIVALS_TELEMETRY_URL` | server | [Optional integrations](#7-optional-integrations) |
 | `EXA_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
 | `TAVILY_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
 | `OPENAI_API_KEY` | server secret | [AI providers](#7-optional-integrations) |

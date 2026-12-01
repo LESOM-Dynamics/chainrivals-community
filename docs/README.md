@@ -51,6 +51,8 @@ Everything in one place. Start at the top of your column.
 | [PRODUCTION.md](PRODUCTION.md) | Release gate + smoke test |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Run WatchTower on your own infrastructure (Docker) |
 | [runner/README.md](../runner/README.md) | Deploy the sandbox runner (Railway / Docker) |
+| [PRICING.md](PRICING.md) | Plans, limits and Stripe prices |
+| [TELEMETRY.md](TELEMETRY.md) | Anonymous install heartbeat: what is sent, how to turn it off |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptom → fix |
 | [TESTING.md](TESTING.md) | Vitest, smoke, known-good addresses |
 

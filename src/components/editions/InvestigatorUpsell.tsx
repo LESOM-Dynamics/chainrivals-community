@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Briefcase, Lock, Network, ShieldAlert, FileText } from "lucide-react";
 import { authFetch } from "@/lib/authFetch";
 import { SectionHead } from "@/components/shared-ui";
 import { getEdition, investigatorSalesUrl } from "@/lib/edition";
+import { INVESTIGATOR_PRICING, formatUsd } from "@/lib/pricing";
+
+type Offer = { offer: "retainer" | "incident"; interval?: "month" | "year" };
+type Offers = { monthly: boolean; yearly: boolean; incident: boolean };
 
 const CAPABILITIES = [
   { icon: Network, title: "Cross-chain fund tracing", body: "Follow stolen funds across EVM, Solana and more, with attributed entities and bridge hops." },
@@ -25,12 +29,25 @@ export function InvestigatorUpsell({ reason = "edition" }: { reason?: "edition" 
   const selfServe = !community && reason === "entitlement" && process.env.NEXT_PUBLIC_INVESTIGATOR_CHECKOUT === "1";
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [offers, setOffers] = useState<Offers>({ monthly: true, yearly: false, incident: false });
 
-  async function subscribe() {
+  useEffect(() => {
+    if (!selfServe) return;
+    authFetch("/api/investigator/billing/checkout")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data && setOffers(data))
+      .catch(() => {});
+  }, [selfServe]);
+
+  async function subscribe(choice: Offer) {
     setStarting(true);
     setCheckoutError(null);
     try {
-      const res = await authFetch("/api/investigator/billing/checkout", { method: "POST" });
+      const res = await authFetch("/api/investigator/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(choice),
+      });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout is unavailable right now.");
       window.location.assign(data.url);
@@ -66,16 +83,28 @@ export function InvestigatorUpsell({ reason = "edition" }: { reason?: "edition" 
         ))}
       </div>
 
-      {selfServe && (
-        <button
-          type="button"
-          onClick={subscribe}
-          disabled={starting}
-          className="mb-3 mr-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-60"
-        >
-          {starting ? "Opening checkout…" : "Subscribe to Investigator"}
-        </button>
-      )}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        {[
+          { key: "monthly", show: offers.monthly, price: `${formatUsd(INVESTIGATOR_PRICING.monthly)}/mo`, note: `Retainer · ${INVESTIGATOR_PRICING.seats} seats · ${INVESTIGATOR_PRICING.activeCasesPerMonth} active cases/month`, cta: "Start retainer", choice: { offer: "retainer", interval: "month" } as Offer },
+          { key: "yearly", show: offers.yearly, price: `${formatUsd(INVESTIGATOR_PRICING.yearly)}/yr`, note: "Retainer billed yearly (2 months free)", cta: "Start yearly retainer", choice: { offer: "retainer", interval: "year" } as Offer },
+          { key: "incident", show: offers.incident, price: formatUsd(INVESTIGATOR_PRICING.incidentPass), note: `Incident pass · one case · ${INVESTIGATOR_PRICING.incidentPassDays} days of access`, cta: "Buy incident pass", choice: { offer: "incident" } as Offer },
+        ].map((o) => (
+          <div key={o.key} className="flex flex-col rounded-lg border border-border bg-card p-4">
+            <div className="font-display text-lg text-foreground">{o.price}</div>
+            <p className="mb-3 flex-1 font-mono text-[10px] text-muted-foreground">{o.note}</p>
+            {selfServe && o.show && (
+              <button
+                type="button"
+                onClick={() => subscribe(o.choice)}
+                disabled={starting}
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-3 text-[11px] font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-60"
+              >
+                {starting ? "Opening checkout…" : o.cta}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
       <a
         href={href}
         target={community ? "_blank" : undefined}

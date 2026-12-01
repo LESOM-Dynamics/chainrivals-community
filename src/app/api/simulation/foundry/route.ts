@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { burstGuard } from "@/lib/server/rateLimit";
-import { identifyCaller, metered } from "@/lib/server/usage";
+import { identifyCaller, metered, suspendedResponse } from "@/lib/server/usage";
 import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
 
   const caller = await identifyCaller(request);
   if (!caller.userId) return NextResponse.json({ error: "Sign in to run sandboxed PoCs." }, { status: 401 });
+  if (caller.suspended) return suspendedResponse();
 
   let body: unknown;
   try {
@@ -73,7 +74,8 @@ export async function POST(request: Request) {
     );
   }
 
-  return metered(request, "ai_analysis", async () => {
+  // Sandbox runs have their own monthly quota per plan (see src/lib/pricing.ts).
+  return metered(request, "sandbox_run", async () => {
     const result = await runFoundryHarness(input, sandbox, { userId: caller.userId, orgId });
     return NextResponse.json(result, { status: result.outcome === "error" && !result.tests.length ? 422 : 200 });
   });

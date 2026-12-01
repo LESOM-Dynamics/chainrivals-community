@@ -1,6 +1,6 @@
 # Auth, quotas, and billing
 
-How accounts work, what is free vs Pro, and how Stripe plugs in.
+How accounts work, what each plan includes, and how Stripe plugs in.
 
 ## Modes of use
 
@@ -8,15 +8,20 @@ How accounts work, what is free vs Pro, and how Stripe plugs in.
 | --- | --- | --- |
 | **Guest** | Scans + AI with monthly limits enforced per server instance (IP-hashed) | No Supabase |
 | **Signed-in (Free)** | Durable quotas, History, wallet or email identity | Supabase + migrations |
-| **Pro** | Higher limits (`USAGE_LIMITS.pro`) | Stripe + webhook + Supabase profile tier |
+| **Pro / Protocol** | Higher limits, more monitored contracts | Stripe + webhook + Supabase profile tier |
+| **Enterprise** | Custom limits | Assigned by a platform admin |
 
-Limits (from `src/lib/constants.ts`):
+Limits (from the plan catalog, `src/lib/pricing.ts`; full table and prices in [PRICING.md](PRICING.md)):
 
-| | Free | Pro |
-| --- | --- | --- |
-| Scans / month | 5 | 50 |
-| AI analyses | 3 | 30 |
-| Web research | 3 | 40 |
+| | Free | Pro | Protocol |
+| --- | --- | --- | --- |
+| Scans / month | 5 | 50 | 500 |
+| AI analyses | 3 | 30 | 300 |
+| Web research | 3 | 20 | 150 |
+| Sandbox runs | 2 | 25 | 250 |
+| Monitored contracts | 1 | 10 | 50 |
+
+Suspended accounts (set by a platform admin) get `403 account_suspended` on metered features.
 
 ## Email / password sign-in
 
@@ -67,14 +72,18 @@ Env:
 
 API: `GET /api/usage`
 
-## Stripe (Pro)
+## Stripe (Pro and Protocol)
 
 Required env (or healthy Stripe Connector install):
 
 ```env
 STRIPE_SECRET_KEY=
-STRIPE_PRICE_ID=          # recurring price id
+STRIPE_PRICE_ID=          # Pro monthly recurring price id
 STRIPE_WEBHOOK_SECRET=
+# Optional — each plan/interval without a price is simply not offered
+STRIPE_PRICE_ID_YEARLY=
+STRIPE_PROTOCOL_PRICE_ID=
+STRIPE_PROTOCOL_PRICE_ID_YEARLY=
 ```
 
 Webhook endpoint: `https://<domain>/api/billing/webhook`
@@ -85,13 +94,13 @@ Events:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-Also enable the Stripe Customer Portal so users can cancel.
+Also enable the Stripe Customer Portal so users can cancel, with **plan switching** between your Pro and Protocol prices. Existing subscribers change plans there (prorated); the webhook maps the new price back to the plan.
 
 | Route | Purpose |
 | --- | --- |
-| `POST /api/billing/checkout` | Start Checkout |
+| `POST /api/billing/checkout` | Start Checkout — body `{ plan: "pro" \| "protocol", interval: "month" \| "year" }` |
 | `POST /api/billing/portal` | Manage subscription |
-| Client | `openBilling()` in `src/lib/billing.ts` |
+| Client | `openBilling()` in `src/lib/billing.ts`; plan picker at `/pricing` |
 
 Upgrade UI stays hidden until all three Stripe vars (or Marketplace equivalent) are configured.
 

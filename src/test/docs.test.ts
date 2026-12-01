@@ -63,6 +63,9 @@ describe("deploy docs stay complete", () => {
       "docs/DATABASE.md",
       "docs/API.md",
       "docs/EDITIONS.md",
+      "docs/PRICING.md",
+      "docs/TELEMETRY.md",
+      "docs/ADMIN.md",
     ].filter((f) => fs.existsSync(path.join(root, f)));
     const broken: string[] = [];
     for (const rel of docs) {

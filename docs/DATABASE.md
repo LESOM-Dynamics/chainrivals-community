@@ -29,6 +29,7 @@ Keys: [ENV_SETUP.md](ENV_SETUP.md#3-supabase-accounts-sign-in-quotas).
 | `20261119000000_connectors_marketplace.sql` | Connectors installs, grants, deliveries |
 | `20261124100000_briefs_signal.sql` | Signal (Briefs): categories, articles, subscribers; `profiles.platform_role` |
 | `20261126000000_sandbox_runs.sql` | `sandbox_runs`: Foundry PoC results, provider, evidence hash |
+| `20261201000000_plans_monitors_governance.sql` | Protocol/Enterprise plans; `profiles.suspended_at` / `quota_overrides`; `sandbox_run` usage metering; `monitored_contracts` + `monitor_alerts` |
 
 Always apply **all** migrations on a new environment. Skipping the billing/RLS migration is a security issue on public deploys.
 
@@ -36,7 +37,8 @@ Always apply **all** migrations on a new environment. Skipping the billing/RLS m
 
 | Area | Tables (typical) | Who writes |
 | --- | --- | --- |
-| Accounts / tiers | `profiles`, `usage` | Server (service role); clients read own rows under RLS |
+| Accounts / plans | `profiles` (`tier`, `suspended_at`, `quota_overrides`, `platform_role`), `usage`, `anon_usage` | Server (service role); clients read own rows under RLS; a trigger stops users changing plan, suspension, overrides or role |
+| Monitoring | `monitored_contracts`, `monitor_alerts` | Server only (plan limit enforced in `/api/monitors`); users read their own rows |
 | AI traces | `agent_runs` | Server only |
 | Connectors | installations, grants, delivery queue (see migration) | Server |
 | Signal (Briefs) | `briefs_categories`, `briefs_articles`, `briefs_subscribers` | Public reads published; writes via service-role studio APIs |

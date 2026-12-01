@@ -36,7 +36,7 @@ RUN bunx next build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0 CHAINRIVALS_DEPLOY=docker
 RUN addgroup -S chainrivals && adduser -S chainrivals -G chainrivals
 COPY --from=build --chown=chainrivals:chainrivals /app/.next/standalone ./
 COPY --from=build --chown=chainrivals:chainrivals /app/.next/static ./.next/static

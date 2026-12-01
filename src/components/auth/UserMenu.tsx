@@ -1,4 +1,4 @@
-import { LogOut, Crown, Sparkles } from "lucide-react";
+import { LogOut, Crown, Sparkles, ShieldCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +12,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { openBilling } from "@/lib/billing";
 import { colors } from "@/design-system/tokens";
 import { cn } from "@/lib/utils";
+import { isCloudEdition } from "@/lib/edition";
 
 const C = { ...colors };
 
@@ -23,9 +24,13 @@ export interface UserMenuProps {
 
 export function UserMenu({ variant = "default", embedded = false }: UserMenuProps) {
   const { user, isAnonymous, signOut, openAuthDialog } = useAuth();
-  const { isPro, billingEnabled, scanCount, scanLimit, aiCount, aiLimit } = useUsage();
+  const { isPro, planName, tier, billingEnabled, scanCount, scanLimit, aiCount, aiLimit, platformAdmin } = useUsage();
   const toast = useToast();
-  const showUpgrade = !isPro && billingEnabled;
+  // Free and Pro accounts can move up; Protocol/Enterprise changes go through billing or sales.
+  const showUpgrade = billingEnabled && (tier === "free" || tier === "pro");
+  const upgradeLabel = tier === "pro" ? "Upgrade to Protocol" : "See plans";
+  const showAdmin = platformAdmin && isCloudEdition();
+  const goTo = (path: string) => window.location.assign(path);
   const billing = async (kind: "checkout" | "portal") => {
     const error = await openBilling(kind);
     if (error) toast(error, "error");
@@ -171,7 +176,7 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
               style={{ fontFamily: "var(--font-mono)" }}
             >
               {scanCount}/{scanLimit} scans · {aiCount}/{aiLimit} AI
-              {isPro ? <span className="ml-1.5 font-semibold text-primary">Pro</span> : null}
+              {isPro ? <span className="ml-1.5 font-semibold text-primary">{planName}</span> : null}
             </p>
           </div>
         </div>
@@ -179,7 +184,7 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
           {showUpgrade && (
             <button
               type="button"
-              onClick={() => billing("checkout")}
+              onClick={() => goTo("/pricing")}
               className={cn(
                 "flex w-full items-center justify-center gap-2 border border-primary/35 bg-primary/[0.1] text-xs font-semibold text-primary transition-colors hover:bg-primary/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 embedded ? "rounded-lg py-1.5" : "rounded-xl py-2.5",
@@ -187,7 +192,21 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
               style={{ fontFamily: "var(--font-mono)" }}
             >
               <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Upgrade to Pro
+              {upgradeLabel}
+            </button>
+          )}
+          {showAdmin && (
+            <button
+              type="button"
+              onClick={() => goTo("/admin")}
+              className={cn(
+                "flex w-full items-center justify-center gap-2 border border-border bg-background/60 text-xs font-semibold text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                embedded ? "rounded-lg py-1.5" : "rounded-xl py-2.5",
+              )}
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Admin console
             </button>
           )}
           <button
@@ -224,18 +243,24 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
           <p className="text-xs font-medium text-foreground truncate" style={{ fontFamily: "var(--font-mono)" }}>{email}</p>
           <p className="text-[10px] text-muted-foreground mt-0.5" style={{ fontFamily: "var(--font-mono)" }}>
             {scanCount}/{scanLimit} scans · {aiCount}/{aiLimit} AI
-            {isPro && <span className="ml-1 text-primary">Pro</span>}
+            {isPro && <span className="ml-1 text-primary">{planName}</span>}
           </p>
         </div>
         <DropdownMenuSeparator />
         {showUpgrade && (
           <DropdownMenuItem
-            onClick={() => billing("checkout")}
+            onClick={() => goTo("/pricing")}
             className="gap-2 text-primary font-semibold"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             <Crown className="h-3.5 w-3.5" />
-            Upgrade to Pro
+            {upgradeLabel}
+          </DropdownMenuItem>
+        )}
+        {showAdmin && (
+          <DropdownMenuItem onClick={() => goTo("/admin")} className="gap-2" style={{ fontFamily: "var(--font-mono)" }}>
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Admin console
           </DropdownMenuItem>
         )}
         {isPro && billingEnabled && (

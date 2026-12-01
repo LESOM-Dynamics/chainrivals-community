@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getEdition } from "@/lib/edition";
 import { isForkSimConfigured } from "@/lib/server/simulation/config";
+import { telemetryDisabledReason } from "@/lib/server/telemetry/heartbeat";
 
 export const runtime = "nodejs";
 
@@ -18,5 +19,8 @@ export async function GET() {
     forkSimulation: isForkSimConfigured(),
   };
   const ready = checks.ai && checks.evmExplorer && checks.walletConnect;
-  return NextResponse.json({ status: ready ? "ready" : "configuration-required", edition: getEdition(), checks, aiProviders, note: "Configuration presence only; no credentials are tested or exposed." }, { status: ready ? 200 : 503 });
+  const telemetryOff = telemetryDisabledReason();
+  // Transparency: say whether this install sends the anonymous heartbeat (docs/TELEMETRY.md).
+  const telemetry = { heartbeat: telemetryOff ? "off" : "on", reason: telemetryOff };
+  return NextResponse.json({ status: ready ? "ready" : "configuration-required", edition: getEdition(), checks, aiProviders, telemetry, note: "Configuration presence only; no credentials are tested or exposed." }, { status: ready ? 200 : 503 });
 }

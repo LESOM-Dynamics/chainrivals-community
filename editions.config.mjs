@@ -15,10 +15,15 @@ export const CLOUD_ONLY_PATHS = [
   "src/app/api/entities",
   "src/app/api/investigator",
   "src/app/api/cron/investigation-watch",
+  "src/app/admin",
+  "src/app/api/admin",
+  "src/app/api/telemetry",
   "supabase/migrations/20261119180000_investigator_ir.sql",
   "supabase/migrations/20261125000000_investigator_entitlements.sql",
   "supabase/migrations/20261130000000_investigator_sandbox_replay.sql",
+  "supabase/migrations/20261201100000_admin_governance_telemetry.sql",
   "docs/INVESTIGATOR.md",
+  "docs/ADMIN.md",
 ];
 
 /** Internal-only material that should never reach the public repo either. */

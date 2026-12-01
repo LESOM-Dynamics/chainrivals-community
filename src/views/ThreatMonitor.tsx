@@ -15,6 +15,7 @@ import {
   SecondaryBtn, PrimaryBtn, TextInput, EmptyState,
 } from "@/components/shared-ui";
 import { UpgradeLimitModal } from "@/components/auth/UpgradeLimitModal";
+import { MonitoredContracts } from "@/components/monitor/MonitoredContracts";
 import { ConnectToEnable } from "@/components/connectors/ConnectToEnable";
 import { colors } from "@/design-system/tokens";
 import { cn } from "@/lib/utils";
@@ -257,6 +258,8 @@ Be concise, specific, and actionable.`, 1500);
           </>
         }
       />
+
+      <MonitoredContracts />
 
       {/* Offline / unconfigured: lead with BYOK */}
       {isOffline && byokCard}

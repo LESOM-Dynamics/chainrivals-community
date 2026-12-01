@@ -79,10 +79,22 @@ Flow: [AUTH_BILLING.md](AUTH_BILLING.md).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/usage` | Current quota usage |
-| `POST` | `/api/billing/checkout` | Stripe Checkout session |
-| `POST` | `/api/billing/portal` | Stripe Customer Portal |
-| `POST` | `/api/billing/webhook` | Stripe webhooks (server-only) |
+| `GET` | `/api/usage` | Plan, limits and this month's usage (scans, AI, research, sandbox runs, monitored contracts); which plans are purchasable |
+| `POST` | `/api/billing/checkout` | Stripe Checkout for a plan. Body `{ plan: "pro" \| "protocol", interval: "month" \| "year" }`; existing subscribers get `409 use_portal` |
+| `POST` | `/api/billing/portal` | Stripe Customer Portal (manage billing, switch plans) |
+| `POST` | `/api/billing/webhook` | Stripe webhooks (server-only); maps the subscription's price to the plan |
+
+Plans and limits: [PRICING.md](PRICING.md). Suspended accounts get `403` with `code: "account_suspended"` on metered routes.
+
+## Monitored contracts
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/monitors` | Your monitored contracts with recent matching alerts, and your plan's limit |
+| `POST` | `/api/monitors` | Monitor a contract. Body `{ chain, address, label? }`; `429 usage_limit` over the plan limit |
+| `DELETE` | `/api/monitors/[id]` | Stop monitoring a contract |
+
+The scheduled job matches Threat Monitor alerts to monitored addresses and notifies the owner's own connector channels.
 
 ---
 
@@ -135,7 +147,7 @@ Authorized with `CRON_SECRET` (Bearer) when set. Scheduled in `vercel.json`.
 
 | Method | Path | Schedule (Hobby defaults) |
 | --- | --- | --- |
-| `GET` | `/api/cron/connector-deliveries` | Daily 00:00 UTC |
+| `GET` | `/api/cron/connector-deliveries` | Daily 00:00 UTC — monitor sweep, connector deliveries, install heartbeat |
 
 ---
 

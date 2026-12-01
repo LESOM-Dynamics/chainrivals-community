@@ -43,7 +43,9 @@ Set each secret for both Preview and Production, then redeploy. Never prefix ser
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` enable accounts, durable monthly quotas, wallet sign-in, and run traces. Without the service-role key, quotas are enforced per server instance only, which is not sufficient for a public deployment.
 - Apply every migration in `supabase/migrations/` (`supabase db push`); the ordered list is in [DATABASE.md](DATABASE.md#migration-map). `20261118000000_wallet_auth_usage_billing.sql` removes client write access to `profiles` and `usage`; without it, a signed-in user could set their own tier to Pro.
 - Optional: `WALLET_AUTH_SECRET` (32+ chars) and `WALLET_AUTH_EMAIL_DOMAIN`.
-- Optional Pro billing: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (a recurring price), and `STRIPE_WEBHOOK_SECRET`. Add a Stripe webhook endpoint at `https://<your-domain>/api/billing/webhook` for `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`, and enable the Stripe Customer Portal so Pro users can cancel.
+- Optional paid plans: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (Pro, $99/mo recurring) and `STRIPE_WEBHOOK_SECRET`; optionally `STRIPE_PRICE_ID_YEARLY`, `STRIPE_PROTOCOL_PRICE_ID` and `STRIPE_PROTOCOL_PRICE_ID_YEARLY` at the amounts in [PRICING.md](PRICING.md). Add a Stripe webhook endpoint at `https://<your-domain>/api/billing/webhook` for `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`, and enable the Stripe Customer Portal with plan switching between your Pro and Protocol prices.
+- Apply `20261201000000_plans_monitors_governance.sql` before enabling Protocol: it allows the new plans, sandbox-run metering and monitored contracts.
+- Self-hosted installs send an anonymous daily heartbeat in production; set `CHAINRIVALS_TELEMETRY=off` to disable ([TELEMETRY.md](TELEMETRY.md)).
 
 All AI routes (`/api/ai`, `/api/research`, `/api/hypothesis`) check the caller's monthly quota on the server and refund it when the provider call fails. The explorer, threat-intel, and wallet-auth routes also have per-IP burst limits.
 
@@ -148,7 +150,7 @@ Modules never receive raw connector secrets; they call capability APIs with modu
 3. Connect an EVM wallet and each installed non-EVM wallet. Confirm address-only connection, then scan/browse; no signature prompt should appear.
 4. Sign in with a Solana, Stellar, Aptos, and Sui wallet from the Sign in dialog. Each should show a single plain-text message prompt and land you signed in, with the address shown in the account menu. For NEAR, choose a wallet in the NEAR Connect picker, approve the connection, then approve the NEP-413 message.
 5. Scan a Solana program (e.g. `JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4`) and a NEAR contract (e.g. `v2.ref-finance.near`). The Evidence tab should show the upgrade authority and Anchor IDL summary, and the NEAR access-key and code-hash details respectively.
-6. As a guest, exceed the free scan quota and confirm the API returns HTTP 429 and the upgrade dialog appears. If Stripe is configured, complete a test-mode checkout and confirm the account shows **Pro**.
+6. As a guest, exceed the free scan quota and confirm the API returns HTTP 429 and the upgrade dialog appears. If Stripe is configured, complete a test-mode checkout from `/pricing` and confirm the account shows **Pro**; switch to Protocol from **Manage billing** and confirm it shows **Protocol**. Add a contract under **Threat Monitor → Monitored contracts** and confirm the counter.
 7. If configured, validate the Solana/Stellar deployment discovery and Threat Monitor feed with known records.
 8. If a sandbox provider is configured, press **Test sandbox** in Security Lab's Foundry panel: the toolchain installs, `forge` runs, and the egress check passes. Then run a Foundry PoC from a finding.
 

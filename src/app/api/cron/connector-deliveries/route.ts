@@ -1,16 +1,28 @@
 import { NextResponse } from "next/server";
 import { processDeliveryQueue } from "@/lib/server/connectors/capabilities/notify";
+import { sweepMonitors } from "@/lib/server/monitors";
+import { maybeSendHeartbeat } from "@/lib/server/telemetry/heartbeat";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** Vercel Cron: process outbound connector delivery queue. */
+/**
+ * Scheduled job (Vercel Cron, or host cron for Docker installs):
+ * 1. match Threat Monitor alerts against users' monitored contracts and queue notifications,
+ * 2. deliver queued connector notifications,
+ * 3. send the anonymous install heartbeat (self-hosted Community installs; see docs/TELEMETRY.md).
+ */
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization");
   const secret = process.env.CRON_SECRET;
   if (secret && auth !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+  const monitors = await sweepMonitors().catch((error) => {
+    console.error("Monitor sweep failed", error);
+    return null;
+  });
   const result = await processDeliveryQueue(25);
-  return NextResponse.json(result);
+  const heartbeat = await maybeSendHeartbeat("cron").catch(() => "error" as const);
+  return NextResponse.json({ ...result, monitors, heartbeat });
 }

@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { resolveStripeConfig, verifyStripeSignature } from "@/lib/server/billing";
+import { applyPlanStripeEvent } from "@/lib/server/billingEvents";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 
 export const runtime = "nodejs";
-
-const ACTIVE = new Set(["active", "trialing", "past_due"]);
 
 export async function POST(request: Request) {
   const admin = getSupabaseAdmin();
@@ -17,32 +16,20 @@ export async function POST(request: Request) {
   }
 
   const event = JSON.parse(raw);
-  const object = event?.data?.object ?? {};
-  // Investigator (Cloud) subscriptions are handled by their own webhook; never grant Pro for them.
-  if (object.metadata?.product === "investigator") return NextResponse.json({ received: true, ignored: "investigator" });
+  // Investigator (Cloud) subscriptions are handled by their own webhook; never grant a plan for them.
+  if (event?.data?.object?.metadata?.product === "investigator") {
+    return NextResponse.json({ received: true, ignored: "investigator" });
+  }
 
   try {
-    if (event.type === "checkout.session.completed" && object.mode === "subscription") {
-      const userId = object.client_reference_id || object.metadata?.user_id;
-      if (userId) {
-        const { error } = await admin.from("profiles").update({
-          tier: "pro",
-          stripe_customer_id: object.customer,
-          stripe_subscription_id: object.subscription,
-          subscription_status: "active",
-          updated_at: new Date().toISOString(),
-        }).eq("id", userId);
-        if (error) throw error;
-      }
-    } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
-      const status = event.type === "customer.subscription.deleted" ? "canceled" : object.status;
-      const { error } = await admin.from("profiles").update({
-        tier: ACTIVE.has(status) ? "pro" : "free",
-        subscription_status: status,
-        updated_at: new Date().toISOString(),
-      }).eq("stripe_subscription_id", object.id);
-      if (error) throw error;
-    }
+    await applyPlanStripeEvent(
+      event,
+      {
+        updateById: async (id, patch) => admin.from("profiles").update(patch).eq("id", id),
+        updateBySubscription: async (sub, patch) => admin.from("profiles").update(patch).eq("stripe_subscription_id", sub),
+      },
+      stripe.source === "installation" ? stripe.priceId : null,
+    );
   } catch (error: any) {
     console.error("Stripe webhook handling failed", error);
     return NextResponse.json({ error: "Webhook processing failed." }, { status: 500 });

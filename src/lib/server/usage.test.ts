@@ -33,6 +33,17 @@ describe("metered (in-memory fallback)", () => {
     expect((await blocked.json()).code).toBe("usage_limit");
   });
 
+  it("meters sandbox runs against their own plan limit", async () => {
+    const ok = async () => NextResponse.json({ ok: true });
+    for (let i = 0; i < USAGE_LIMITS.free.sandboxRuns; i++) {
+      expect((await metered(request("192.0.2.44"), "sandbox_run", ok)).status).toBe(200);
+    }
+    const blocked = await metered(request("192.0.2.44"), "sandbox_run", ok);
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).limitType).toBe("sandbox_run");
+    expect((await metered(request("192.0.2.44"), "scan", ok)).status).toBe(200);
+  });
+
   it("counts scans and AI analyses separately and per client", async () => {
     const ok = async () => NextResponse.json({ ok: true });
     for (let i = 0; i < USAGE_LIMITS.free.scans; i++) await metered(request(), "scan", ok);

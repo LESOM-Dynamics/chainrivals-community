@@ -6,6 +6,7 @@
 export type { Chain } from "@/adapters/types";
 import { ALL_CHAINS, CHAINS_BY_ID as REGISTRY_CHAINS_BY_ID } from "@/adapters/registry";
 import type { Chain } from "@/adapters/types";
+import { PLANS } from "@/lib/pricing";
 
 export const CHAINS: Chain[] = ALL_CHAINS;
 export const CHAINS_BY_ID = REGISTRY_CHAINS_BY_ID;
@@ -235,7 +236,10 @@ export function navItemIsActive(pathname: string, itemPath: string): boolean {
 }
 
 /* ─── Usage limits (per month) ─── */
+// Derived from the plan catalog (src/lib/pricing.ts) so there is one source of truth.
 export const USAGE_LIMITS = {
-  free: { scans: 5, aiAnalyses: 3, webResearch: 3 },
-  pro: { scans: 50, aiAnalyses: 30, webResearch: 40 },
+  free: PLANS.free.limits,
+  pro: PLANS.pro.limits,
+  protocol: PLANS.protocol.limits,
+  enterprise: PLANS.enterprise.limits,
 } as const;
