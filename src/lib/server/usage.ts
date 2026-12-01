@@ -69,11 +69,15 @@ export async function identifyCaller(request: Request): Promise<Caller> {
 
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data?.user) return anonymous(anonKey);
-  const { data: profile } = await admin
+  const full = await admin
     .from("profiles")
     .select("tier, suspended_at, quota_overrides, platform_role")
     .eq("id", data.user.id)
     .maybeSingle();
+  // Database not migrated to 20261201000000 yet: fall back so paying users keep their plan.
+  const profile: Record<string, any> | null = full.error
+    ? (await admin.from("profiles").select("tier").eq("id", data.user.id).maybeSingle()).data
+    : full.data;
   const tier: Tier = isTier(profile?.tier) ? profile!.tier : "free";
   return {
     userId: data.user.id,
