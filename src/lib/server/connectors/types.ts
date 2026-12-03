@@ -44,6 +44,13 @@ export interface ConnectorManifest {
   setupHints?: string[];
   featured?: boolean;
   comingSoon?: boolean;
+  /**
+   * Maturity, shown as a badge. "experimental": pre-release integration that may change or
+   * break; fine for testing, not for production evidence. Omitted means stable.
+   */
+  stability?: "experimental" | "beta";
+  /** Short explanation shown next to the badge in the connector details. */
+  stabilityNote?: string;
   scope: ConnectorScope;
   /** Form fields for api_key / webhook_url auth */
   credentialFields?: Array<{

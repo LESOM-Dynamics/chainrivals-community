@@ -48,8 +48,21 @@ describe("resolveSandbox failover chain", () => {
     expect((await listAvailableSandboxes("watchtower")).map((l) => l.providerId)).toEqual(["locci", "e2b"]);
   });
 
+  it("offers experimental Dock to WatchTower but never to Investigator", async () => {
+    vi.stubEnv("DOCK_API_URL", "http://localhost:8088");
+    vi.stubEnv("DOCK_API_KEY", "dk");
+    vi.stubEnv("DOCK_WORKSPACE_ID", "11111111-1111-4111-8111-111111111111");
+    expect((await resolveSandbox({ moduleId: "watchtower" }))?.providerId).toBe("dock");
+    expect((await listAvailableSandboxes("watchtower")).map((l) => [l.providerId, l.name])).toEqual([["dock", "Dock (experimental)"]]);
+    expect(await resolveSandbox({ moduleId: "investigator" })).toBeNull();
+    expect(await listAvailableSandboxes("investigator")).toEqual([]);
+    // Even a Dock connector granted to Investigator is ignored.
+    installs.push({ installation: { id: "i1", provider_id: "dock" }, credentials: { url: "http://localhost:8088", api_key: "dk", workspace_id: "11111111-1111-4111-8111-111111111111" } });
+    expect(await resolveSandbox({ moduleId: "investigator", orgId: "org" })).toBeNull();
+  });
+
   it("SANDBOX_PROVIDER_EGRESS matches every adapter", () => {
-    const creds = { token: "t", team_id: "team", project_id: "p", api_key: "k", url: "https://x.example", template: "" };
+    const creds = { token: "t", team_id: "team", project_id: "p", api_key: "k", url: "https://x.example", template: "", workspace_id: "11111111-1111-4111-8111-111111111111" };
     for (const id of SANDBOX_PROVIDER_IDS) {
       expect(createSandboxProvider(id, creds).egressEnforcement, id).toBe(SANDBOX_PROVIDER_EGRESS[id]);
     }

@@ -25,6 +25,7 @@ Connect one in **Connectors → Sandboxes & Compute** and grant it to **WatchTow
 | **Locci Box (self-hosted)** | microVM on your KVM host | **None** (as above) | Locci URL + API key |
 | **Railway** | ChainRivals Runner on Railway | Unenforced (Railway has no per-process firewall); uid-per-sandbox | Deploy `runner/`, paste URL + token |
 | **ChainRivals Runner (self-hosted)** | Your container/VM; uid-per-sandbox | **Dynamic** with `RUNNER_EGRESS_MODE=iptables` + `NET_ADMIN` | `docker compose --profile lab up -d runner` |
+| **Dock** ⚠️ *experimental* | Firecracker / gVisor on an enrolled host, QEMU on a laptop | **None** — open internet, private ranges blocked; **relay-only** | Self-hosted Dock control plane URL + API key + workspace ID. Community only, never Investigator |
 
 Every run reports its isolation (provider, egress during setup and run, RPC mode) in the
 result and in the stored evidence record.
@@ -54,6 +55,26 @@ knows Locci's API; everything else uses the `SandboxProvider` contract.
   with `/dev/kvm` and connect it as **Locci Box (self-hosted)**. Same adapter, same pool,
   your hardware. It's the natural failover for Locci Cloud.
 - **Limits** (Locci defaults): exec ≤ 600 s (setup and test fit), file writes ≤ 5 MiB.
+
+## Dock (experimental)
+
+> **Experimental.** [Dock](https://github.com/usedock/dock) is pre-release (AGPL-3.0, small
+> team), and its API may change. ChainRivals shows it with an **Experimental** badge, names it
+> "Dock (experimental)" in runs and evidence, and offers it only in self-hosted Community
+> installs. It is never used for Investigator runs, and never in ChainRivals Cloud.
+
+- **Setup.** Self-host the control plane on a Linux host with KVM
+  (`git clone https://github.com/usedock/dock && cd dock/deploy/self-host && ./setup.sh --host`;
+  `dock doctor` checks the host). Create an API key (Developers → API keys), copy your
+  workspace ID, and connect **Dock** in Connectors, or set `DOCK_API_URL`, `DOCK_API_KEY` and
+  `DOCK_WORKSPACE_ID`.
+- **Runs.** Each run gets a fresh Dock machine (no pooling), deleted when the run ends, with a
+  TTL as a backstop. Files are written through exec (base64, chunked under Dock's 64 KiB
+  command limit); env is passed per call, never stored on the machine. Exec is capped at 600 s.
+- **Egress.** Dock leaves outbound internet open (private ranges blocked). A saved Dock
+  environment (`DOCK_ENVIRONMENT`) can carry an HTTPS allowlist, but ChainRivals can't verify
+  it, so egress is reported as **unenforced** and the run only uses the read-only RPC relay,
+  which must be on a public URL.
 
 ## Failover
 

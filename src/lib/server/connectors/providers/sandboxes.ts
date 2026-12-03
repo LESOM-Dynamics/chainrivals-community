@@ -1,13 +1,19 @@
 import type { ConnectorAdapter, ConnectorManifest } from "../types";
 import { sandboxHealth, validateSandboxCredentials } from "@/lib/server/sandbox/registry";
 import type { SandboxProviderId } from "@/lib/server/sandbox/types";
+import { DOCK_EXPERIMENTAL_NOTE } from "@/lib/server/sandbox/providers/dock";
+import { isCloudEdition } from "@/lib/edition";
 
 const CAPABILITIES = [
   { id: "sandbox.execute", label: "Run untrusted code in isolated sandboxes", description: "Foundry PoCs, exploit replays, fuzzing" },
 ];
 const MODULES: ConnectorManifest["compatibleModules"] = ["watchtower", "investigator", "agents"];
 
-function sandboxAdapter(id: SandboxProviderId, manifest: Omit<ConnectorManifest, "id" | "category" | "capabilities" | "compatibleModules" | "authKind" | "scope" | "publisher">): ConnectorAdapter {
+function sandboxAdapter(
+  id: SandboxProviderId,
+  manifest: Omit<ConnectorManifest, "id" | "category" | "capabilities" | "compatibleModules" | "authKind" | "scope" | "publisher">
+    & { compatibleModules?: ConnectorManifest["compatibleModules"] },
+): ConnectorAdapter {
   return {
     manifest: {
       id,
@@ -151,4 +157,39 @@ export const locciSelfHostedAdapter = sandboxAdapter("locci_self_hosted", {
   ],
 });
 
-export const sandboxAdapters: ConnectorAdapter[] = [vercelSandboxAdapter, e2bAdapter, daytonaAdapter, locciAdapter, locciSelfHostedAdapter, railwayRunnerAdapter, chainrivalsRunnerAdapter];
+export const dockAdapter = sandboxAdapter("dock", {
+  name: "Dock",
+  tagline: "Self-hosted microVMs for agents (pre-release)",
+  description:
+    "Runs Security Lab PoCs in Dock machines on your own control plane: Firecracker or gVisor on an enrolled Linux host, QEMU on a laptop. Each run gets a fresh machine, deleted afterwards. Dock leaves outbound internet open by default, so egress is reported as unenforced and ChainRivals only runs it with the read-only RPC relay.",
+  icon: "Box",
+  stability: "experimental",
+  stabilityNote: `${DOCK_EXPERIMENTAL_NOTE} Not available for Investigator.`,
+  // Experimental: never used for Investigator evidence.
+  compatibleModules: ["watchtower", "agents"],
+  docsUrl: "https://github.com/Isomkevin/chainrivals-community/blob/main/docs/SANDBOXES.md#dock-experimental",
+  setupHints: [
+    "Self-host the Dock control plane (git clone https://github.com/usedock/dock, then deploy/self-host/setup.sh --host) on a Linux host with KVM. Run `dock doctor` to check the host.",
+    "Create an API key (Developers → API keys) and copy your workspace ID.",
+    "Dock blocks private networks from inside machines, so the RPC relay must be on a public URL (APP_URL or SANDBOX_RELAY_BASE_URL).",
+  ],
+  credentialFields: [
+    { key: "url", label: "Dock control plane URL", type: "url", required: true, placeholder: "http://localhost:8088" },
+    { key: "api_key", label: "Dock API key", type: "password", required: true },
+    { key: "workspace_id", label: "Workspace ID", type: "text", required: true, placeholder: "00000000-0000-0000-0000-000000000000" },
+    { key: "image", label: "Image (optional)", type: "text", placeholder: "ubuntu-24.04" },
+    { key: "environment", label: "Dock environment (optional)", type: "text", placeholder: "chainrivals" },
+  ],
+});
+
+export const sandboxAdapters: ConnectorAdapter[] = [
+  vercelSandboxAdapter,
+  e2bAdapter,
+  daytonaAdapter,
+  locciAdapter,
+  locciSelfHostedAdapter,
+  railwayRunnerAdapter,
+  chainrivalsRunnerAdapter,
+  // Experimental providers are only offered to self-hosted Community installs.
+  ...(isCloudEdition() ? [] : [dockAdapter]),
+];

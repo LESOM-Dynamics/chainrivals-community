@@ -4,6 +4,8 @@ import { e2bProvider, e2bHealth } from "./providers/e2b";
 import { daytonaProvider, daytonaHealth } from "./providers/daytona";
 import { runnerProvider, runnerHealth } from "./providers/runner";
 import { locciProvider, locciHealth, type LocciCredentials } from "./providers/locci";
+import { dockProvider, dockHealth, type DockCredentials } from "./providers/dock";
+import { isCloudEdition } from "@/lib/edition";
 
 export const SANDBOX_PROVIDER_IDS: SandboxProviderId[] = [
   "vercel_sandbox",
@@ -13,7 +15,11 @@ export const SANDBOX_PROVIDER_IDS: SandboxProviderId[] = [
   "locci_self_hosted",
   "railway_runner",
   "chainrivals_runner",
+  "dock",
 ];
+
+/** Providers that are pre-release: shown with an "Experimental" badge, never offered in Cloud. */
+export const EXPERIMENTAL_SANDBOX_PROVIDERS: ReadonlySet<SandboxProviderId> = new Set(["dock"]);
 
 export const SANDBOX_PROVIDER_NAMES: Record<SandboxProviderId, string> = {
   vercel_sandbox: "Vercel Sandbox",
@@ -23,6 +29,7 @@ export const SANDBOX_PROVIDER_NAMES: Record<SandboxProviderId, string> = {
   chainrivals_runner: "ChainRivals Runner (self-hosted)",
   locci: "Locci Box",
   locci_self_hosted: "Locci Box (self-hosted microVMs)",
+  dock: "Dock (experimental)",
 };
 
 /**
@@ -38,6 +45,7 @@ export const SANDBOX_PROVIDER_EGRESS: Record<SandboxProviderId, EgressEnforcemen
   locci_self_hosted: "none",
   railway_runner: "none",
   chainrivals_runner: "none",
+  dock: "none",
 };
 
 function locciCreds(c: Record<string, string>): LocciCredentials {
@@ -48,6 +56,18 @@ function locciCreds(c: Record<string, string>): LocciCredentials {
     maxExecSeconds: c.max_exec_seconds ? Number(c.max_exec_seconds) : undefined,
   };
 }
+
+function dockCreds(c: Record<string, string>): DockCredentials {
+  return {
+    url: c.url,
+    apiKey: c.api_key,
+    workspaceId: c.workspace_id,
+    image: c.image || undefined,
+    environment: c.environment || undefined,
+  };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function checkUrl(raw: string, label: string): string | null {
   try {
@@ -80,6 +100,11 @@ export function validateSandboxCredentials(id: SandboxProviderId, c: Record<stri
     case "locci_self_hosted":
       if (!c.url || !c.api_key) return "Locci URL and API key are required.";
       return checkUrl(c.url, "Locci URL");
+    case "dock":
+      if (isCloudEdition()) return "Dock is experimental and only available in self-hosted Community installs.";
+      if (!c.url || !c.api_key || !c.workspace_id) return "Dock URL, API key and workspace ID are required.";
+      if (!UUID_RE.test(c.workspace_id)) return "Dock workspace ID must be a UUID.";
+      return checkUrl(c.url, "Dock URL");
     case "railway_runner":
     case "chainrivals_runner": {
       if (!c.url || !c.token) return "Runner URL and token are required.";
@@ -111,6 +136,8 @@ export function createSandboxProvider(id: SandboxProviderId, c: Record<string, s
       return runnerProvider({ url: c.url, token: c.token }, "railway_runner", SANDBOX_PROVIDER_NAMES.railway_runner);
     case "chainrivals_runner":
       return runnerProvider({ url: c.url, token: c.token }, "chainrivals_runner", SANDBOX_PROVIDER_NAMES.chainrivals_runner);
+    case "dock":
+      return dockProvider(dockCreds(c));
   }
 }
 
@@ -128,6 +155,8 @@ export async function sandboxHealth(id: SandboxProviderId, c: Record<string, str
     case "railway_runner":
     case "chainrivals_runner":
       return runnerHealth({ url: c.url, token: c.token });
+    case "dock":
+      return dockHealth(dockCreds(c));
   }
 }
 
@@ -149,6 +178,19 @@ export function sandboxCandidatesFromEnv(): Array<{ id: SandboxProviderId; crede
       : null,
     e.LOCCI_SELF_HOSTED_URL && e.LOCCI_SELF_HOSTED_API_KEY
       ? { id: "locci_self_hosted", credentials: { api_key: e.LOCCI_SELF_HOSTED_API_KEY, url: e.LOCCI_SELF_HOSTED_URL, pool: e.LOCCI_POOL || "" } }
+      : null,
+    // Experimental: self-hosted Community installs only, never Cloud.
+    !isCloudEdition() && e.DOCK_API_URL && e.DOCK_API_KEY && e.DOCK_WORKSPACE_ID
+      ? {
+          id: "dock",
+          credentials: {
+            url: e.DOCK_API_URL,
+            api_key: e.DOCK_API_KEY,
+            workspace_id: e.DOCK_WORKSPACE_ID,
+            image: e.DOCK_IMAGE || "",
+            environment: e.DOCK_ENVIRONMENT || "",
+          },
+        }
       : null,
   ];
   const available = candidates.filter(Boolean) as Array<{ id: SandboxProviderId; credentials: Record<string, string> }>;

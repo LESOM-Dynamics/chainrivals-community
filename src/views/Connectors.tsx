@@ -30,6 +30,8 @@ type CatalogEntry = {
   compatibleModules: string[];
   featured?: boolean;
   comingSoon?: boolean;
+  stability?: "experimental" | "beta";
+  stabilityNote?: string;
   credentialFields?: Array<{ key: string; label: string; type: string; required?: boolean; placeholder?: string }>;
   setupHints?: string[];
   docsUrl?: string;
@@ -326,7 +328,10 @@ export default function Connectors() {
               <div className="flex items-start gap-3">
                 <Icon name={selected.icon} />
                 <div>
-                  <div className="font-display text-lg font-bold text-foreground">{selected.name}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-lg font-bold text-foreground">{selected.name}</span>
+                    <StabilityBadge stability={selected.stability} />
+                  </div>
                   <div className="font-mono text-[11px] text-muted-foreground">{selected.publisher} · {selected.authKind}</div>
                 </div>
               </div>
@@ -335,6 +340,21 @@ export default function Connectors() {
               </button>
             </div>
             <p className="mb-4 font-mono text-xs leading-relaxed text-muted-foreground">{selected.description}</p>
+
+            {selected.stability && (
+              <div
+                role="note"
+                className="mb-4 flex items-start gap-2 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-2 font-mono text-[11px] text-amber-100"
+              >
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
+                <span>
+                  {selected.stabilityNote
+                    || (selected.stability === "experimental"
+                      ? "Experimental: this integration may change or break. Use it for testing, not production."
+                      : "Beta: this integration works but may still change.")}
+                </span>
+              </div>
+            )}
 
             <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Permissions</div>
             <ul className="mb-4 space-y-1">
@@ -487,6 +507,19 @@ function WebhookUrlBox({ installationId }: { installationId: string }) {
   );
 }
 
+function StabilityBadge({ stability }: { stability?: "experimental" | "beta" }) {
+  if (!stability) return null;
+  const label = stability === "experimental" ? "EXPERIMENTAL" : "BETA";
+  return (
+    <span
+      title={stability === "experimental" ? "Pre-release integration: may change or break" : "Beta: may still change"}
+      className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-400"
+    >
+      <AlertTriangle className="size-2.5" aria-hidden /> {label}
+    </span>
+  );
+}
+
 function ConnectorCard({
   entry,
   onOpen,
@@ -512,6 +545,7 @@ function ConnectorCard({
             {entry.comingSoon && (
               <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground">SOON</span>
             )}
+            <StabilityBadge stability={entry.stability} />
           </div>
           <div className="font-mono text-[11px] leading-relaxed text-muted-foreground">{entry.tagline}</div>
         </div>

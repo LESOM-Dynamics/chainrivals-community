@@ -1,6 +1,13 @@
 import type { ModuleId } from "@/lib/server/connectors/types";
 import { findInstallationsForCapability } from "@/lib/server/connectors/resolve";
-import { createSandboxProvider, isSandboxProviderId, sandboxCandidatesFromEnv, SANDBOX_PROVIDER_EGRESS, SANDBOX_PROVIDER_NAMES } from "./registry";
+import {
+  createSandboxProvider,
+  EXPERIMENTAL_SANDBOX_PROVIDERS,
+  isSandboxProviderId,
+  sandboxCandidatesFromEnv,
+  SANDBOX_PROVIDER_EGRESS,
+  SANDBOX_PROVIDER_NAMES,
+} from "./registry";
 import { failoverCandidates, orderBySafety, type SandboxCandidate } from "./failover";
 import type { SandboxProvider, SandboxProviderId } from "./types";
 
@@ -25,17 +32,22 @@ function preferredProvider(): string {
   return (process.env.SANDBOX_PROVIDER || "").trim();
 }
 
+/** Experimental providers (Dock) never run Investigator evidence. */
+function allowedFor(moduleId: ModuleId, id: SandboxProviderId): boolean {
+  return !(moduleId === "investigator" && EXPERIMENTAL_SANDBOX_PROVIDERS.has(id));
+}
+
 /** Connected sandbox providers granted to `moduleId` (Connectors) and env providers, default choice first (see orderBySafety). */
 export async function listAvailableSandboxes(moduleId: ModuleId, orgId?: string | null): Promise<AvailableSandbox[]> {
   const out: AvailableSandbox[] = [];
   const installs = await findInstallationsForCapability(SANDBOX_CAPABILITY, moduleId, orgId).catch(() => []);
   for (const { installation } of installs) {
-    if (isSandboxProviderId(installation.provider_id) && !out.some((o) => o.providerId === installation.provider_id)) {
+    if (isSandboxProviderId(installation.provider_id) && allowedFor(moduleId, installation.provider_id) && !out.some((o) => o.providerId === installation.provider_id)) {
       out.push({ providerId: installation.provider_id, name: SANDBOX_PROVIDER_NAMES[installation.provider_id], source: "connector" });
     }
   }
   for (const env of sandboxCandidatesFromEnv()) {
-    if (!out.some((o) => o.providerId === env.id)) out.push({ providerId: env.id, name: SANDBOX_PROVIDER_NAMES[env.id], source: "env" });
+    if (allowedFor(moduleId, env.id) && !out.some((o) => o.providerId === env.id)) out.push({ providerId: env.id, name: SANDBOX_PROVIDER_NAMES[env.id], source: "env" });
   }
   const preferred = preferredProvider();
   return orderBySafety(out, (o) => SANDBOX_PROVIDER_EGRESS[o.providerId], (o) => o.providerId === preferred);
@@ -46,12 +58,12 @@ async function allCandidates(moduleId: ModuleId, orgId?: string | null): Promise
   const out: SandboxCandidate[] = [];
   const installs = await findInstallationsForCapability(SANDBOX_CAPABILITY, moduleId, orgId).catch(() => []);
   for (const { installation, credentials } of installs) {
-    if (!isSandboxProviderId(installation.provider_id) || out.some((c) => c.providerId === installation.provider_id)) continue;
+    if (!isSandboxProviderId(installation.provider_id) || !allowedFor(moduleId, installation.provider_id) || out.some((c) => c.providerId === installation.provider_id)) continue;
     const id = installation.provider_id as SandboxProviderId;
     out.push({ provider: createSandboxProvider(id, credentials), providerId: id, source: "connector", installationId: installation.id });
   }
   for (const env of sandboxCandidatesFromEnv()) {
-    if (out.some((c) => c.providerId === env.id)) continue;
+    if (!allowedFor(moduleId, env.id) || out.some((c) => c.providerId === env.id)) continue;
     out.push({ provider: createSandboxProvider(env.id, env.credentials), providerId: env.id, source: "env" });
   }
   return out;
