@@ -137,9 +137,12 @@ export async function runFoundryHarness(
     const candidates = [{ provider: sandbox.provider, source: sandbox.source }, ...(sandbox.fallbacks || [])];
     const attempts: string[] = [];
     for (const cand of candidates) {
-      if (cand.provider.requiresRelay && rpc.mode !== "relay" && process.env.SANDBOX_ALLOW_DIRECT_RPC !== "1") {
+      // A provider that can't restrict outbound traffic must never receive a direct (possibly keyed) RPC URL:
+      // untrusted code could send it anywhere. Only the read-only relay, unless the operator opts in.
+      const openEgress = cand.provider.requiresRelay || cand.provider.egressEnforcement === "none";
+      if (openEgress && rpc.mode !== "relay" && process.env.SANDBOX_ALLOW_DIRECT_RPC !== "1") {
         attempts.push(
-          `${cand.provider.name}: skipped — it has open egress, so it only runs with the read-only RPC relay (set APP_URL to a public https URL or SANDBOX_RELAY_BASE_URL)`,
+          `${cand.provider.name}: skipped — it can't restrict outbound traffic, so it only runs with the read-only RPC relay (set APP_URL to a public https URL or SANDBOX_RELAY_BASE_URL; or SANDBOX_ALLOW_DIRECT_RPC=1 if SANDBOX_RPC_URL_${input.chainId} has no key)`,
         );
         continue;
       }
@@ -151,7 +154,8 @@ export async function runFoundryHarness(
           egress,
           labels: { app: "chainrivals", run: runId, template: input.template },
           env: { CR_FOUNDRY_VERSION: FOUNDRY_VERSION, CR_FORGE_STD_REF: FORGE_STD_REF },
-          poolKey: ctx.orgId || ctx.userId || undefined,
+          // Investigator evidence runs get a fresh sandbox: no warm pool, so nothing an earlier run left behind can touch them.
+          poolKey: input.moduleId === "investigator" ? undefined : ctx.orgId || ctx.userId || undefined,
         });
         setupEgress = egress;
         base.provider = { id: cand.provider.id, name: cand.provider.name, source: cand.source, sandboxId: null };
@@ -162,6 +166,7 @@ export async function runFoundryHarness(
     }
     if (!session) return fail(`No sandbox could be started. ${attempts.join(" · ")}`);
     if (attempts.length) notes.push(`Failover: ${attempts.join(" · ")} → ran on ${base.provider.name}.`);
+    if (input.moduleId === "investigator" && session.providerId.startsWith("locci")) notes.push("Fresh sandbox: Investigator runs never reuse a warm pooled machine.");
     if (session.reused) notes.push(`Warm sandbox: reused this account's pooled ${base.provider.name} machine (toolchain cached); this run used its own directory, deleted afterwards.`);
     base.provider.sandboxId = session.id;
     base.isolation.egressEnforcement = session.egressEnforcement;

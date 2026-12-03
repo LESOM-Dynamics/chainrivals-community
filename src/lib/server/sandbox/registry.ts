@@ -1,4 +1,4 @@
-import type { SandboxProvider, SandboxProviderId } from "./types";
+import type { EgressEnforcement, SandboxProvider, SandboxProviderId } from "./types";
 import { vercelSandboxProvider, vercelSandboxHealth } from "./providers/vercel";
 import { e2bProvider, e2bHealth } from "./providers/e2b";
 import { daytonaProvider, daytonaHealth } from "./providers/daytona";
@@ -23,6 +23,21 @@ export const SANDBOX_PROVIDER_NAMES: Record<SandboxProviderId, string> = {
   chainrivals_runner: "ChainRivals Runner (self-hosted)",
   locci: "Locci Box",
   locci_self_hosted: "Locci Box (self-hosted microVMs)",
+};
+
+/**
+ * Egress control each provider offers, without needing credentials (used to order
+ * choices in the UI and when resolving). Must match each adapter's egressEnforcement;
+ * resolve.test.ts checks this.
+ */
+export const SANDBOX_PROVIDER_EGRESS: Record<SandboxProviderId, EgressEnforcement> = {
+  vercel_sandbox: "dynamic",
+  e2b: "dynamic",
+  daytona: "static",
+  locci: "none",
+  locci_self_hosted: "none",
+  railway_runner: "none",
+  chainrivals_runner: "none",
 };
 
 function locciCreds(c: Record<string, string>): LocciCredentials {

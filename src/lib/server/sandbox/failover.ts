@@ -20,7 +20,23 @@ export interface SandboxCandidate {
   installationId?: string;
 }
 
-const RANK: Record<EgressEnforcement, number> = { dynamic: 3, static: 2, none: 1 };
+/** Isolation strength used for default ordering and safe failover: dynamic > static > none. */
+export const EGRESS_RANK: Record<EgressEnforcement, number> = { dynamic: 3, static: 2, none: 1 };
+const RANK = EGRESS_RANK;
+
+/**
+ * Default provider order when nobody picked one: strongest egress control first.
+ * Stable, so ties keep their incoming order (connector installations before env).
+ * SANDBOX_PROVIDER, when set and available, still goes first: it is the operator's explicit choice.
+ */
+export function orderBySafety<T>(items: T[], egressOf: (item: T) => EgressEnforcement, preferred?: (item: T) => boolean): T[] {
+  const ranked = items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => RANK[egressOf(b.item)] - RANK[egressOf(a.item)] || a.index - b.index)
+    .map((x) => x.item);
+  const first = preferred ? ranked.find(preferred) : undefined;
+  return first ? [first, ...ranked.filter((x) => x !== first)] : ranked;
+}
 
 export function failoverMode(raw = process.env.SANDBOX_FAILOVER): FailoverMode {
   const v = (raw || "").trim().toLowerCase();

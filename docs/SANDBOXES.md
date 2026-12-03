@@ -41,11 +41,14 @@ knows Locci's API; everything else uses the `SandboxProvider` contract.
   `/workspace/runs/<uuid>`, deleted when the run ends, and run dirs older than 90 minutes
   are swept. Boxes are never shared between accounts. Locci stops an idle box after ~15 min
   and restarts it with its disk on the next run. `pool: off` (or `LOCCI_POOL=off`) gives a
-  fresh box per run, deleted afterwards. Concurrent setups on one box are serialized with `flock`.
+  fresh box per run, deleted afterwards. **Investigator runs are never pooled**: each gets a
+  fresh box, so nothing an earlier run left behind can affect case evidence. Concurrent setups on one box are serialized with `flock`.
 - **Egress.** Locci boxes reach the internet (host networks blocked) and have no per-box
-  firewall, so egress is reported as `unenforced`. Locci Cloud is **relay-only**: if the
-  relay isn't reachable (no public `APP_URL` / `SANDBOX_RELAY_BASE_URL`), the run skips
-  Locci instead of handing it a keyed RPC URL (`SANDBOX_ALLOW_DIRECT_RPC=1` overrides).
+  firewall, so egress is reported as `unenforced`. Locci (cloud and self-hosted) is
+  **relay-only**, like every provider that can't restrict egress (including Runners): if the
+  relay isn't reachable (no public `APP_URL` / `SANDBOX_RELAY_BASE_URL`), the run skips it
+  instead of handing it a keyed RPC URL. `SANDBOX_ALLOW_DIRECT_RPC=1` overrides; only use it
+  with a key-less `SANDBOX_RPC_URL_<chainId>`.
   Locci also refuses private networks from inside boxes, so the relay must be public.
 - **Self-hosted microVMs.** Locci is MIT and built on microsandbox: deploy it on a Linux host
   with `/dev/kvm` and connect it as **Locci Box (self-hosted)**. Same adapter, same pool,
@@ -54,8 +57,10 @@ knows Locci's API; everything else uses the `SandboxProvider` contract.
 
 ## Failover
 
-Without an explicit provider choice, a run tries the first connected provider, then the
-others (connector installations first, then env-configured providers). `SANDBOX_FAILOVER`:
+Without an explicit provider choice, a run starts on the provider with the **strongest egress
+control** (dynamic > static > none), then tries the others. Providers of equal strength keep
+their order: connector installations first, then env-configured providers. `SANDBOX_PROVIDER`,
+when set and available, goes first regardless. `SANDBOX_FAILOVER`:
 
 | Value | Falls back to |
 | --- | --- |
@@ -102,7 +107,8 @@ Solidity.
   Needs `APP_URL` to be public https, or `SANDBOX_RELAY_BASE_URL` reachable from the
   sandbox (e.g. `http://watchtower:8080` inside docker compose).
 - **direct**: the sandbox calls `SANDBOX_RPC_URL_<chainId>` itself. Use a key-less or
-  sandbox-scoped endpoint.
+  sandbox-scoped endpoint. Providers that can't restrict egress (Locci, Runners) refuse
+  direct mode unless `SANDBOX_ALLOW_DIRECT_RPC=1`.
 
 Use an **archive** RPC for historical fork blocks and transaction replays.
 

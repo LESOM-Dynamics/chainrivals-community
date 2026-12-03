@@ -1,7 +1,7 @@
 import type { ModuleId } from "@/lib/server/connectors/types";
 import { findInstallationsForCapability } from "@/lib/server/connectors/resolve";
-import { createSandboxProvider, isSandboxProviderId, sandboxCandidatesFromEnv, SANDBOX_PROVIDER_NAMES } from "./registry";
-import { failoverCandidates, type SandboxCandidate } from "./failover";
+import { createSandboxProvider, isSandboxProviderId, sandboxCandidatesFromEnv, SANDBOX_PROVIDER_EGRESS, SANDBOX_PROVIDER_NAMES } from "./registry";
+import { failoverCandidates, orderBySafety, type SandboxCandidate } from "./failover";
 import type { SandboxProvider, SandboxProviderId } from "./types";
 
 export const SANDBOX_CAPABILITY = "sandbox.execute";
@@ -21,7 +21,11 @@ export interface AvailableSandbox {
   source: "connector" | "env";
 }
 
-/** Connected sandbox providers granted to `moduleId` (Connectors), then env fallback. */
+function preferredProvider(): string {
+  return (process.env.SANDBOX_PROVIDER || "").trim();
+}
+
+/** Connected sandbox providers granted to `moduleId` (Connectors) and env providers, default choice first (see orderBySafety). */
 export async function listAvailableSandboxes(moduleId: ModuleId, orgId?: string | null): Promise<AvailableSandbox[]> {
   const out: AvailableSandbox[] = [];
   const installs = await findInstallationsForCapability(SANDBOX_CAPABILITY, moduleId, orgId).catch(() => []);
@@ -33,7 +37,8 @@ export async function listAvailableSandboxes(moduleId: ModuleId, orgId?: string 
   for (const env of sandboxCandidatesFromEnv()) {
     if (!out.some((o) => o.providerId === env.id)) out.push({ providerId: env.id, name: SANDBOX_PROVIDER_NAMES[env.id], source: "env" });
   }
-  return out;
+  const preferred = preferredProvider();
+  return orderBySafety(out, (o) => SANDBOX_PROVIDER_EGRESS[o.providerId], (o) => o.providerId === preferred);
 }
 
 /** All usable candidates: connector installations first (in grant order), then env-configured providers. */
@@ -57,7 +62,12 @@ export async function resolveSandbox(opts: {
   orgId?: string | null;
   providerId?: string;
 }): Promise<ResolvedSandbox | null> {
-  const candidates = await allCandidates(opts.moduleId, opts.orgId);
+  const preferred = preferredProvider();
+  const candidates = orderBySafety(
+    await allCandidates(opts.moduleId, opts.orgId),
+    (c) => c.provider.egressEnforcement,
+    (c) => c.providerId === preferred,
+  );
   const primary = opts.providerId ? candidates.find((c) => c.providerId === opts.providerId) : candidates[0];
   if (!primary) return null;
   const others = candidates.filter((c) => c !== primary);

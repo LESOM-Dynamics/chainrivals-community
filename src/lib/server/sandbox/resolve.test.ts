@@ -6,6 +6,7 @@ vi.mock("@/lib/server/connectors/resolve", () => ({
 }));
 
 import { resolveSandbox, listAvailableSandboxes } from "./resolve";
+import { createSandboxProvider, SANDBOX_PROVIDER_EGRESS, SANDBOX_PROVIDER_IDS } from "./registry";
 
 afterEach(() => {
   installs.length = 0;
@@ -13,17 +14,45 @@ afterEach(() => {
 });
 
 describe("resolveSandbox failover chain", () => {
-  it("uses connectors first, then env providers, as safe fallbacks", async () => {
+  it("defaults to the strongest egress control, not the first connector", async () => {
     installs.push({ installation: { id: "i1", provider_id: "locci" }, credentials: { api_key: "k" } });
     vi.stubEnv("LOCCI_SELF_HOSTED_URL", "https://locci.example");
     vi.stubEnv("LOCCI_SELF_HOSTED_API_KEY", "k2");
     vi.stubEnv("E2B_API_KEY", "e2b_x");
     const r = await resolveSandbox({ moduleId: "investigator", orgId: "org" });
-    expect(r?.providerId).toBe("locci");
-    expect(r?.source).toBe("connector");
-    expect(r?.fallbacks.map((f) => f.providerId)).toEqual(["e2b", "locci_self_hosted"]);
+    expect(r?.providerId).toBe("e2b");
+    expect(r?.source).toBe("env");
+    // Safe failover never drops from E2B (dynamic) to Locci (none).
+    expect(r?.fallbacks).toEqual([]);
     const listed = await listAvailableSandboxes("investigator", "org");
-    expect(listed.map((l) => l.providerId)).toEqual(["locci", "e2b", "locci_self_hosted"]);
+    expect(listed.map((l) => l.providerId)).toEqual(["e2b", "locci", "locci_self_hosted"]);
+  });
+
+  it("keeps connector-before-env order between providers of equal strength", async () => {
+    installs.push({ installation: { id: "i1", provider_id: "locci" }, credentials: { api_key: "k" } });
+    vi.stubEnv("LOCCI_SELF_HOSTED_URL", "https://locci.example");
+    vi.stubEnv("LOCCI_SELF_HOSTED_API_KEY", "k2");
+    vi.stubEnv("E2B_API_KEY", "e2b_x");
+    vi.stubEnv("SANDBOX_FAILOVER", "any");
+    const r = await resolveSandbox({ moduleId: "investigator", orgId: "org" });
+    expect(r?.fallbacks.map((f) => f.providerId)).toEqual(["locci", "locci_self_hosted"]);
+  });
+
+  it("lets SANDBOX_PROVIDER override the safety order", async () => {
+    installs.push({ installation: { id: "i1", provider_id: "e2b" }, credentials: { api_key: "e2b_x" } });
+    vi.stubEnv("LOCCI_API_KEY", "lk");
+    vi.stubEnv("SANDBOX_PROVIDER", "locci");
+    const r = await resolveSandbox({ moduleId: "watchtower" });
+    expect(r?.providerId).toBe("locci");
+    expect(r?.fallbacks.map((f) => f.providerId)).toEqual(["e2b"]);
+    expect((await listAvailableSandboxes("watchtower")).map((l) => l.providerId)).toEqual(["locci", "e2b"]);
+  });
+
+  it("SANDBOX_PROVIDER_EGRESS matches every adapter", () => {
+    const creds = { token: "t", team_id: "team", project_id: "p", api_key: "k", url: "https://x.example", template: "" };
+    for (const id of SANDBOX_PROVIDER_IDS) {
+      expect(createSandboxProvider(id, creds).egressEnforcement, id).toBe(SANDBOX_PROVIDER_EGRESS[id]);
+    }
   });
 
   it("never fails over a provider the user picked explicitly", async () => {
