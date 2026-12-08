@@ -70,7 +70,9 @@ describe.skipIf(!E2E)("Locci adapter e2e (emulator + forge + relay)", () => {
   const primary = new LocciEmulator({ apiKey: KEY, seedHome: seedSvm ? { ".svm": seedSvm } : {}, extraEnv: passEnv() });
   const secondary = new LocciEmulator({ apiKey: KEY, seedHome: seedSvm ? { ".svm": seedSvm } : {}, extraEnv: passEnv() });
   const base = (over: Partial<FoundryRunInput>): FoundryRunInput =>
-    ({ chainId: "1", template: "unprotected_call", params: {}, moduleId: "investigator", authorized: true, ...over }) as FoundryRunInput;
+    // WatchTower: public built-in templates may run on Locci (relay-only), and they use the warm pool.
+    // Investigator runs are confidential and never run on Locci Cloud (see dataClass.ts).
+    ({ chainId: "1", template: "unprotected_call", params: {}, moduleId: "watchtower", authorized: true, ...over }) as FoundryRunInput;
 
   const deploy = (name: string, value?: string) => {
     const out = execFileSync(

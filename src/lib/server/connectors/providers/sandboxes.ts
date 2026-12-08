@@ -124,7 +124,7 @@ export const locciAdapter = sandboxAdapter("locci", {
   name: "Locci Box",
   tagline: "Long-lived microVMs for agents, with a persistent /workspace",
   description:
-    "Runs PoCs in Locci microVMs. Each account gets one warm box (Foundry, solc and forge-std stay installed) and every run gets its own directory, deleted afterwards. Locci boxes have open outbound internet and no per-box firewall yet, so ChainRivals only runs them with the read-only RPC relay: your RPC key never enters the box (egress reported as unenforced).",
+    "Runs PoCs in Locci microVMs. Each account gets one warm box (Foundry, solc and forge-std stay installed) and every run gets its own directory, deleted afterwards. Locci boxes have open outbound internet and no per-box firewall yet, so ChainRivals only runs them with the read-only RPC relay: your RPC key never enters the box (egress reported as unenforced). Confidential runs (custom source, Investigator) never use Locci Cloud.",
   icon: "Box",
   featured: true,
   docsUrl: "https://box.locci.cloud",
@@ -143,7 +143,7 @@ export const locciSelfHostedAdapter = sandboxAdapter("locci_self_hosted", {
   name: "Locci Box (self-hosted microVMs)",
   tagline: "Your own microVM sandboxes — Locci on microsandbox, on a KVM host",
   description:
-    "Deploy Locci (MIT, built on microsandbox/libkrun) on your own Linux server with KVM and connect it here: hardware-isolated microVMs on your infrastructure, with the same warm pool as Locci Cloud. Use it as the microVM failover for Locci Cloud. Egress is reported as unenforced (Locci blocks host networks but not the internet).",
+    "Deploy Locci (MIT, built on microsandbox/libkrun) on your own Linux server with KVM and connect it here: hardware-isolated microVMs on your infrastructure, with the same warm pool as Locci Cloud. Use it as the microVM failover for Locci Cloud. Egress is reported as unenforced (Locci blocks host networks but not the internet), so confidential runs skip it unless you firewall the host and set SANDBOX_EGRESS_ATTESTED=locci_self_hosted.",
   icon: "Container",
   docsUrl: "https://github.com/miketeddyomondi/locci-box",
   setupHints: [
@@ -161,7 +161,7 @@ export const dockAdapter = sandboxAdapter("dock", {
   name: "Dock",
   tagline: "Self-hosted microVMs for agents (pre-release)",
   description:
-    "Runs Security Lab PoCs in Dock machines on your own control plane: Firecracker or gVisor on an enrolled Linux host, QEMU on a laptop. Each run gets a fresh machine, deleted afterwards. Dock leaves outbound internet open by default, so egress is reported as unenforced and ChainRivals only runs it with the read-only RPC relay.",
+    "Runs Security Lab PoCs in Dock machines on your own control plane: Firecracker or gVisor on an enrolled Linux host, QEMU on a laptop. Each run gets a fresh machine, deleted afterwards. Dock leaves outbound internet open by default, so egress is reported as unenforced and ChainRivals only runs it with the read-only RPC relay. Confidential runs (custom source) skip it unless you firewall the host and set SANDBOX_EGRESS_ATTESTED=dock.",
   icon: "Box",
   stability: "experimental",
   stabilityNote: `${DOCK_EXPERIMENTAL_NOTE} Not available for Investigator.`,

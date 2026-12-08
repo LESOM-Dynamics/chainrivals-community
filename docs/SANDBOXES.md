@@ -92,6 +92,33 @@ when set and available, goes first regardless. `SANDBOX_FAILOVER`:
 A provider picked explicitly (`providerId`) is never failed over. The result's `provider`
 says where the run actually happened, and `notes` lists each failed attempt.
 
+## Confidential runs
+
+Every run is classified (`src/lib/server/sandbox/dataClass.ts`) and the class is recorded in
+the result and evidence (`isolation.dataClass`, `isolation.dataClassReason`):
+
+| Class | When | Where it may run |
+| --- | --- | --- |
+| **public** | Built-in templates against public on-chain data (deployed bytecode, verified source, transaction replays) | Any provider. Providers without egress control get the read-only RPC relay only |
+| **confidential** | Custom harness source; Investigator runs; runs marked "isn't public" in Security Lab (`dataClass: "confidential"`); everything when `SANDBOX_DATA_CLASS_DEFAULT=confidential` | Only sandboxes that block or limit outbound traffic: E2B, Vercel Sandbox, Daytona, or a ChainRivals Runner with `RUNNER_EGRESS_MODE=iptables` |
+
+Why: unpublished contract code is the most valuable thing in a sandbox. Leaked, an unfixed
+bug can be exploited before launch. And the code under test can steer an AI-written PoC
+(prompt injection in comments) into sending it out, so open egress isn't acceptable for it.
+
+- **Fails closed.** Providers that can't block egress (Locci, Dock, Railway) are skipped for
+  confidential runs, with the reason in `notes`; failover moves on to an enforcing provider. If
+  none is connected, the run stops with an error naming the providers that qualify.
+- **Callers can raise, never lower.** `dataClass: "public"` doesn't make custom source or
+  Investigator runs public.
+- **Runner checked per sandbox.** The Runner reports its real egress control when a sandbox is
+  created; an unenforced Runner sandbox is destroyed before any file is written.
+- **Operator attestation (self-hosted only).** If you firewall the host yourself (default-deny
+  outbound except the RPC relay), list the provider in `SANDBOX_EGRESS_ATTESTED`
+  (`locci_self_hosted`, `chainrivals_runner`, `dock`). Third-party clouds (Locci Cloud,
+  Railway) can't be attested. Runs record `isolation.egressAttested: true` and run egress as
+  "operator-attested (host firewall)". Attestation doesn't relax the direct-RPC rule.
+
 ## What a run does
 
 1. Creates a sandbox with egress limited to the toolchain hosts (GitHub releases,

@@ -106,6 +106,12 @@ export interface SandboxProvider {
    * only ever get the read-only RPC relay URL, never a direct (keyed) RPC URL.
    */
   requiresRelay?: boolean;
+  /**
+   * egressEnforcement above is only a floor: each session reports what it actually enforces
+   * (e.g. the ChainRivals Runner with RUNNER_EGRESS_MODE=iptables). Callers that gate on
+   * egress must check the session after create, not only the provider.
+   */
+  egressDecidedAtCreate?: boolean;
   create(spec: SandboxSpec): Promise<SandboxSession>;
 }
 

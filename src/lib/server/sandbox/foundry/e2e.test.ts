@@ -30,6 +30,9 @@ describe.skipIf(!E2E)("sandbox e2e (runner + forge + relay)", () => {
 
   beforeAll(async () => {
     vi.stubEnv("SANDBOX_RELAY_SECRET", "e2e-relay-secret-e2e-relay-secret-1234");
+    // Custom harnesses are confidential. The test runner is local, so the test machine is the
+    // trust boundary; a Runner with RUNNER_EGRESS_MODE=iptables passes without this.
+    vi.stubEnv("SANDBOX_EGRESS_ATTESTED", "chainrivals_runner");
     vi.stubEnv("SANDBOX_RPC_URL_1", process.env.CR_E2E_UPSTREAM || "http://127.0.0.1:8547");
     relay = createServer(async (req, res) => {
       const chunks: Buffer[] = [];

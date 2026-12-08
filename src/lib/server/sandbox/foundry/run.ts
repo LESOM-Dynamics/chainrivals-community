@@ -6,6 +6,7 @@ import { allowlist, describeEgress, hostOf, TOOLCHAIN_DOMAINS } from "../egress"
 import { resolveRpcAccess } from "../rpcRelay";
 import type { EgressEnforcement, EgressPolicy, SandboxProvider, SandboxSession } from "../types";
 import type { SandboxCandidate } from "../failover";
+import { classifyRun, CONFIDENTIAL_PROVIDERS_HINT, mayRun, type DataClass } from "../dataClass";
 import { parseForgeJson, type ForgeTestSummary } from "./parse";
 import { buildHarness, FOUNDRY_TEMPLATE_IDS, type FoundryTemplateId } from "./templates";
 import { FORGE_STD_REF, FOUNDRY_VERSION, forgeStdUrl, projectFiles } from "./project";
@@ -20,6 +21,11 @@ export const FoundryRunInput = z.object({
   providerId: z.string().optional(),
   moduleId: z.enum(["watchtower", "investigator"]).default("watchtower"),
   hypothesisId: z.string().max(120).optional(),
+  /**
+   * "confidential" keeps the run off sandboxes that can't block outbound traffic. Custom
+   * source and Investigator runs are always confidential; "public" can't lower that.
+   */
+  dataClass: z.enum(["public", "confidential"]).optional(),
   authorized: z.literal(true, { errorMap: () => ({ message: "Confirm you are authorized to test this contract on a fork." }) }),
 });
 export type FoundryRunInput = z.infer<typeof FoundryRunInput>;
@@ -40,6 +46,11 @@ export interface FoundryRunResult {
     setupEgress: string;
     runEgress: string;
     rpcMode: "relay" | "direct" | null;
+    /** public | confidential, and why (see dataClass.ts). */
+    dataClass: DataClass;
+    dataClassReason: string;
+    /** Egress isn't enforced by the provider, but the operator attests the host firewall (SANDBOX_EGRESS_ATTESTED). */
+    egressAttested?: boolean;
   };
   forgeVersion: string | null;
   tests: ForgeTestSummary[];
@@ -81,6 +92,7 @@ export async function runFoundryHarness(
   const started = Date.now();
   const runId = randomUUID();
   const notes: string[] = [];
+  const cls = classifyRun(input);
   const base: FoundryRunResult = {
     ok: false,
     runId,
@@ -90,7 +102,14 @@ export async function runFoundryHarness(
     forkBlock: input.template === "tx_replay" ? null : input.forkBlock ?? null,
     target: null,
     provider: { id: sandbox.provider.id, name: sandbox.provider.name, source: sandbox.source, sandboxId: null },
-    isolation: { egressEnforcement: sandbox.provider.egressEnforcement, setupEgress: "", runEgress: "", rpcMode: null },
+    isolation: {
+      egressEnforcement: sandbox.provider.egressEnforcement,
+      setupEgress: "",
+      runEgress: "",
+      rpcMode: null,
+      dataClass: cls.dataClass,
+      dataClassReason: cls.reason,
+    },
     forgeVersion: null,
     tests: [],
     compileOutput: null,
@@ -137,18 +156,23 @@ export async function runFoundryHarness(
     const candidates = [{ provider: sandbox.provider, source: sandbox.source }, ...(sandbox.fallbacks || [])];
     const attempts: string[] = [];
     for (const cand of candidates) {
+      // Confidential data never goes to a sandbox that can't block outbound traffic (fail closed).
+      if (!cand.provider.egressDecidedAtCreate && !mayRun(cls.dataClass, cand.provider.id, cand.provider.egressEnforcement).ok) {
+        attempts.push(`${cand.provider.name}: skipped — this run is confidential (${cls.reason}) and it can't block outbound traffic`);
+        continue;
+      }
       // A provider that can't restrict outbound traffic must never receive a direct (possibly keyed) RPC URL:
       // untrusted code could send it anywhere. Only the read-only relay, unless the operator opts in.
-      const openEgress = cand.provider.requiresRelay || cand.provider.egressEnforcement === "none";
-      if (openEgress && rpc.mode !== "relay" && process.env.SANDBOX_ALLOW_DIRECT_RPC !== "1") {
-        attempts.push(
-          `${cand.provider.name}: skipped — it can't restrict outbound traffic, so it only runs with the read-only RPC relay (set APP_URL to a public https URL or SANDBOX_RELAY_BASE_URL; or SANDBOX_ALLOW_DIRECT_RPC=1 if SANDBOX_RPC_URL_${input.chainId} has no key)`,
-        );
+      const directRpcRefused = (egress: SandboxProvider["egressEnforcement"]) =>
+        (cand.provider.requiresRelay || egress === "none") && rpc.mode !== "relay" && process.env.SANDBOX_ALLOW_DIRECT_RPC !== "1";
+      const directRpcMessage = `${cand.provider.name}: skipped — it can't restrict outbound traffic, so it only runs with the read-only RPC relay (set APP_URL to a public https URL or SANDBOX_RELAY_BASE_URL; or SANDBOX_ALLOW_DIRECT_RPC=1 if SANDBOX_RPC_URL_${input.chainId} has no key)`;
+      if (!cand.provider.egressDecidedAtCreate && directRpcRefused(cand.provider.egressEnforcement)) {
+        attempts.push(directRpcMessage);
         continue;
       }
       const egress = setupEgressFor(cand.provider);
       try {
-        session = await cand.provider.create({
+        const created = await cand.provider.create({
           timeoutMs: SANDBOX_TTL_MS,
           vcpus: 2,
           egress,
@@ -157,6 +181,20 @@ export async function runFoundryHarness(
           // Investigator evidence runs get a fresh sandbox: no warm pool, so nothing an earlier run left behind can touch them.
           poolKey: input.moduleId === "investigator" ? undefined : ctx.orgId || ctx.userId || undefined,
         });
+        // Some providers (the Runner) only know their egress control once the sandbox exists.
+        if (directRpcRefused(created.egressEnforcement)) {
+          await created.destroy().catch(() => undefined);
+          attempts.push(directRpcMessage);
+          continue;
+        }
+        const allowed = mayRun(cls.dataClass, created.providerId, created.egressEnforcement);
+        if (!allowed.ok) {
+          await created.destroy().catch(() => undefined);
+          attempts.push(`${cand.provider.name}: skipped — this run is confidential (${cls.reason}) and the sandbox reported unenforced egress`);
+          continue;
+        }
+        base.isolation.egressAttested = allowed.attested || undefined;
+        session = created;
         setupEgress = egress;
         base.provider = { id: cand.provider.id, name: cand.provider.name, source: cand.source, sandboxId: null };
         break;
@@ -164,7 +202,11 @@ export async function runFoundryHarness(
         attempts.push(`${cand.provider.name}: ${e?.message || "could not start a sandbox"}`);
       }
     }
-    if (!session) return fail(`No sandbox could be started. ${attempts.join(" · ")}`);
+    if (!session) {
+      const hint = cls.dataClass === "confidential" ? ` Confidential runs need a sandbox that blocks outbound traffic: ${CONFIDENTIAL_PROVIDERS_HINT}` : "";
+      return fail(`No sandbox could be started. ${attempts.join(" · ")}.${hint}`);
+    }
+    if (cls.dataClass === "confidential") notes.push(`Data: confidential (${cls.reason}), so it ran only on a sandbox that blocks outbound traffic.`);
     if (attempts.length) notes.push(`Failover: ${attempts.join(" · ")} → ran on ${base.provider.name}.`);
     if (input.moduleId === "investigator" && session.providerId.startsWith("locci")) notes.push("Fresh sandbox: Investigator runs never reuse a warm pooled machine.");
     if (session.reused) notes.push(`Warm sandbox: reused this account's pooled ${base.provider.name} machine (toolchain cached); this run used its own directory, deleted afterwards.`);
@@ -201,6 +243,11 @@ export async function runFoundryHarness(
     } else if (session.egressEnforcement === "static") {
       base.isolation.runEgress = describeEgress(setupEgress);
       notes.push("Egress: provider fixes the allowlist at creation, so toolchain hosts stay reachable during the test run.");
+    } else if (base.isolation.egressAttested) {
+      base.isolation.runEgress = "operator-attested (host firewall)";
+      notes.push(
+        `Egress: ${base.provider.name} doesn't enforce egress itself; the operator attests the host firewall blocks outbound traffic (SANDBOX_EGRESS_ATTESTED).`,
+      );
     } else {
       base.isolation.runEgress = "unenforced";
       notes.push(

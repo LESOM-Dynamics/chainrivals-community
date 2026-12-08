@@ -35,6 +35,7 @@ export function runnerProvider(creds: RunnerCredentials, id: SandboxProviderId =
     name,
     // Updated per session from what the runner reports.
     egressEnforcement: "none",
+    egressDecidedAtCreate: true,
     async create(spec: SandboxSpec): Promise<SandboxSession> {
       const created = await call<{ id: string; workdir: string; egressEnforcement?: SandboxSession["egressEnforcement"] }>(
         creds,

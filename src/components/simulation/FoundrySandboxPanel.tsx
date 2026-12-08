@@ -59,6 +59,7 @@ export function FoundrySandboxPanel({ chainId, address }: { chainId: string; add
   const [forkBlock, setForkBlock] = useState("");
   const [source, setSource] = useState(CUSTOM_EXAMPLE);
   const [authorized, setAuthorized] = useState(false);
+  const [confidential, setConfidential] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [smoke, setSmoke] = useState<any>(null);
@@ -125,6 +126,7 @@ export function FoundrySandboxPanel({ chainId, address }: { chainId: string; add
           source: template === "custom" ? source : undefined,
           forkBlock: forkBlock.trim() || undefined,
           providerId: providerId || undefined,
+          dataClass: template === "custom" || confidential ? "confidential" : "public",
           authorized,
         }),
       });
@@ -283,6 +285,24 @@ export function FoundrySandboxPanel({ chainId, address }: { chainId: string; add
           )}
 
           <label className="mt-4 flex items-start gap-2 font-mono text-[11px] text-foreground">
+            <input
+              type="checkbox"
+              checked={template === "custom" || confidential}
+              disabled={template === "custom"}
+              onChange={(e) => setConfidential(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              This code or contract isn't public (confidential).{" "}
+              <span className="text-muted-foreground">
+                {template === "custom"
+                  ? "Custom source is always confidential: it only runs on a sandbox that blocks outbound traffic."
+                  : "Confidential runs only use sandboxes that block outbound traffic, so nothing can be sent out."}
+              </span>
+            </span>
+          </label>
+
+          <label className="mt-3 flex items-start gap-2 font-mono text-[11px] text-foreground">
             <input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} className="mt-0.5" />
             I am authorized to test this contract. The run uses a fork only and never broadcasts.
           </label>
@@ -321,6 +341,7 @@ function FoundryResult({ result }: { result: any }) {
         <div>Fork block: <span className="text-foreground">{result.forkBlock || (result.template === "tx_replay" ? "at tx" : "latest")}</span></div>
         <div>RPC: <span className="text-foreground">{result.isolation?.rpcMode || "—"}</span></div>
         <div>Egress during run: <span className="text-foreground">{result.isolation?.runEgress || "—"}</span></div>
+        <div>Data: <span className="text-foreground">{result.isolation?.dataClass || "—"}</span></div>
         <div>Timing: <span className="text-foreground">setup {Math.round((result.timings?.setupMs || 0) / 1000)}s · test {Math.round((result.timings?.testMs || 0) / 1000)}s</span></div>
       </div>
 
