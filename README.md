@@ -31,7 +31,7 @@ Hosted (ChainRivals Cloud): [chain-rival-checker.vercel.app](https://chain-rival
 | **Full docs index (everything)** | **[docs/README.md](docs/README.md)** |
 
 ```sh
-git clone https://github.com/Isomkevin/chainrivals-community.git
+git clone https://github.com/LESOM-Dynamics/chainrivals-community.git
 cd chainrivals-community
 cp .env.example .env.local
 # Set OPENAI_API_KEY + ETHERSCAN_API_KEY (see Getting Started)

@@ -1,10 +1,10 @@
 /**
  * Where the app links agent downloads: release assets built by .github/workflows/compute-agent.yml.
  * The agent is open source and the same in every edition, so it is published once, from the public
- * repository (agent-v* tags on Isomkevin/chainrivals-community); Cloud downloads from there too.
+ * repository (agent-v* tags on LESOM-Dynamics/chainrivals-community); Cloud downloads from there too.
  */
 export function agentDownloads() {
-  const base = (process.env.COMPUTE_AGENT_DOWNLOAD_BASE || "https://github.com/Isomkevin/chainrivals-community/releases/latest/download").replace(/\/+$/, "");
+  const base = (process.env.COMPUTE_AGENT_DOWNLOAD_BASE || "https://github.com/LESOM-Dynamics/chainrivals-community/releases/latest/download").replace(/\/+$/, "");
   const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "");
   return {
     base,

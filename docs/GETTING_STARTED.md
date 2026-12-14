@@ -18,7 +18,7 @@ You do **not** need Supabase, Stripe, or Sui RPCs for the first successful EVM s
 ## 1. Clone and install
 
 ```sh
-git clone https://github.com/Isomkevin/chainrivals-community.git
+git clone https://github.com/LESOM-Dynamics/chainrivals-community.git
 cd chainrivals-community
 cp .env.example .env.local
 bun install

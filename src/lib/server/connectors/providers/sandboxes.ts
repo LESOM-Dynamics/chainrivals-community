@@ -132,7 +132,7 @@ export const chainrivalsRunnerAdapter = sandboxAdapter("chainrivals_runner", {
   description:
     "Run sandboxes on your own infrastructure with the open-source ChainRivals Runner. With NET_ADMIN (docker compose profile `lab`) it enforces per-sandbox egress via iptables; contract code never leaves your servers.",
   icon: "Container",
-  docsUrl: "https://github.com/Isomkevin/chainrivals-community/blob/main/docs/SANDBOXES.md",
+  docsUrl: "https://github.com/LESOM-Dynamics/chainrivals-community/blob/main/docs/SANDBOXES.md",
   setupHints: [
     "docker compose --profile lab up -d runner (see docs/SANDBOXES.md), or build runner/Dockerfile on Fly.io / Render.",
     "Use the same RUNNER_TOKEN here. Internal URLs (http://runner:8787) work when ChainRivals runs in the same compose network.",
@@ -190,7 +190,7 @@ export const dockAdapter = sandboxAdapter("dock", {
   stabilityNote: `${DOCK_EXPERIMENTAL_NOTE} Not available for Investigator.`,
   // Experimental: never used for Investigator evidence.
   compatibleModules: ["watchtower", "agents"],
-  docsUrl: "https://github.com/Isomkevin/chainrivals-community/blob/main/docs/SANDBOXES.md#dock-experimental",
+  docsUrl: "https://github.com/LESOM-Dynamics/chainrivals-community/blob/main/docs/SANDBOXES.md#dock-experimental",
   setupHints: [
     "Self-host the Dock control plane (git clone https://github.com/usedock/dock, then deploy/self-host/setup.sh --host) on a Linux host with KVM. Run `dock doctor` to check the host.",
     "Create an API key (Developers → API keys) and copy your workspace ID.",

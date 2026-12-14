@@ -137,7 +137,7 @@ Modules never receive raw connector secrets; they call capability APIs with modu
 
 ## Vercel setup
 
-1. Import your fork of `Isomkevin/chainrivals-community` into Vercel as a Next.js project.
+1. Import `LESOM-Dynamics/chainrivals-community` into Vercel as a Next.js project.
 2. Add the required variables to both **Preview** and **Production** environments.
 3. Set `APP_URL` and `NEXT_PUBLIC_APP_URL` to the deployment's canonical HTTPS URL.
 4. Leave the build command alone (`vercel.json` pins `next build`), and keep the crons from `vercel.json` (`CRON_SECRET` protects them).

@@ -181,7 +181,7 @@ git tag agent-v0.1.0 && git push origin agent-v0.1.0                  # in the p
 ```
 
 The agent is open source and identical in every edition, so it is released once, from the public
-repository ([Isomkevin/chainrivals-community](https://github.com/Isomkevin/chainrivals-community/releases)).
+repository ([LESOM-Dynamics/chainrivals-community](https://github.com/LESOM-Dynamics/chainrivals-community/releases)).
 Community installs and ChainRivals Cloud both download it from there.
 
 `.github/workflows/compute-agent.yml` builds every target, publishes the release with
