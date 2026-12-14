@@ -52,6 +52,19 @@ jobs:
       # Image names must be lowercase; the owner (e.g. LESOM-Dynamics) may not be.
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      # Tags: a release (agent-v1.2.3) publishes 1.2.3, 1.2 and latest, so installs can pin a
+      # version. A manual run publishes only edge and sha-<commit>, and never moves latest.
+      - id: tags
+        env:
+          IMAGE: ghcr.io/${{ steps.owner.outputs.name }}/chainrivals-runner
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/agent-v* ]]; then
+            v="${GITHUB_REF_NAME#agent-v}"
+            list="$IMAGE:$v,$IMAGE:${v%.*},$IMAGE:latest"
+          else
+            list="$IMAGE:edge,$IMAGE:sha-${GITHUB_SHA::7}"
+          fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -63,6 +76,4 @@ jobs:
           context: runner
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/${{ steps.owner.outputs.name }}/chainrivals-runner:latest
-            ghcr.io/${{ steps.owner.outputs.name }}/chainrivals-runner:${{ github.ref_name }}
+          tags: ${{ steps.tags.outputs.list }}
