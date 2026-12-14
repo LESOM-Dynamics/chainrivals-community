@@ -1,0 +1,64 @@
+# Builds the ChainRivals Compute agent for Windows, macOS and Linux and publishes it as a GitHub
+# release (the app's Compute page and install scripts download from releases/latest/download).
+# Also publishes the runner image the agent's Docker backend can pull instead of building.
+#   Release: git tag agent-v0.1.0 && git push origin agent-v0.1.0
+name: compute-agent
+on:
+  push:
+    tags: ["agent-v*"]
+  pull_request:
+    paths: ["compute-agent/**", "runner/**", ".github/workflows/compute-agent.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        working-directory: compute-agent
+        run: bun install --frozen-lockfile || bun install
+      - name: Typecheck and test
+        working-directory: compute-agent
+        run: bunx tsc --noEmit -p . && bun test
+      - name: Build all targets
+        working-directory: compute-agent
+        run: bun scripts/build.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chainrivals-agent
+          path: compute-agent/dist/*
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/agent-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ChainRivals Compute agent ${{ github.ref_name }}
+          files: compute-agent/dist/*
+          make_latest: true
+
+  runner-image:
+    if: startsWith(github.ref, 'refs/tags/agent-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: runner
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/chainrivals-runner:latest
+            ghcr.io/${{ github.repository_owner }}/chainrivals-runner:${{ github.ref_name }}

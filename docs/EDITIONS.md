@@ -8,7 +8,13 @@ ChainRivals is open core. See [LICENSING.md](../LICENSING.md) for the legal side
 | WatchTower: Threat Monitor, Exploit Intel, Security Lab | ✅ | ✅ |
 | Connectors (Slack, Jira, GitHub, GitLab, Forta, Supabase, …) | ✅ | ✅ |
 | Signal (Briefs) | ✅ | ✅ |
-| Escalate an alert to Investigator | Hands off to ChainRivals Cloud | In-app |
+| Compute: pair your machines (agent, VM per OS, sandboxes, watchers, local secrets and shares) | ✅ | ✅ |
+| Compute: always-on watchers on hosted VMs | Through a [Cloud Link](CLOUD_LINK.md) (Cloud plan) | ✅ (Pro and above) |
+| Compute: machine groups, schedules, approval policies, approvals in the app, audit export | ❌ | ✅ (Protocol and above) |
+| Compute: AI agent tasks on your machines (MCP `run_on_machine`) | ❌ | ✅ |
+| Compute: Investigator case watch (machine → case timeline) | ❌ | ✅ |
+| ChainRivals network intel feed in Threat Monitor | Through a Cloud Link (Cloud plan) | ✅ (Pro and above) |
+| Escalate an alert to Investigator | Opens the case in your linked Cloud workspace (or hands off to Cloud) | In-app |
 | **Investigator** (cases, cross-chain tracing, entities, interventions, reports) | ❌ | ✅ paid plan |
 | License | AGPL-3.0 (+ Apache-2.0 adapters) | Commercial |
 | Hosting | Your infrastructure (Docker) | ChainRivals |

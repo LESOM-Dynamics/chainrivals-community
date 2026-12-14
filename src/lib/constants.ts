@@ -144,6 +144,7 @@ export const NAV_ITEMS: NavItemDef[] = [
   { id: "history", path: "/history", label: "History", iconId: "History", scope: "platform" },
   { id: "leaderboard", path: "/leaderboard", label: "Leaderboard", iconId: "Trophy", scope: "platform" },
   { id: "connectors", path: "/connectors", label: "Connectors", iconId: "Puzzle", scope: "platform" },
+  { id: "compute", path: "/compute", label: "Compute", iconId: "Cpu", scope: "platform" },
   // WatchTower module
   { id: "monitor", path: "/monitor", label: "Threat Monitor", iconId: "Radio", scope: "watchtower" },
   { id: "intel", path: "/intel", label: "Exploit Intel", iconId: "Search", scope: "watchtower" },
@@ -182,7 +183,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
     module: "investigator",
     itemIds: ["investigator", "investigator-entities", "investigator-interventions", "investigator-reports", "investigator-team"],
   },
-  { id: "platform-footer", label: "Integrations", itemIds: ["connectors"], footer: true },
+  { id: "platform-footer", label: "Integrations", itemIds: ["connectors", "compute"], footer: true },
 ];
 
 export const PRODUCT_MODULES: Array<{

@@ -62,6 +62,36 @@ Requires `authorized: true` in body. Details: [SECURITY_LAB.md](SECURITY_LAB.md)
 
 Details: [SANDBOXES.md](SANDBOXES.md).
 
+### Compute (paired machines)
+
+Signed-in user (Supabase session). Optional `x-org-id` picks a workspace the user belongs to.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/compute` | Machines, recent jobs, watchers, findings, always-on status (`remote`: hosted pool in Cloud, or the linked Cloud workspace), agent downloads |
+| `POST` | `/api/compute/pairings` | One-time pairing code (15 min) + install commands; owners/admins |
+| `GET` / `PATCH` / `DELETE` | `/api/compute/machines/[id]` | Machine detail · settings (pause, agent tasks, approval, modules, capacity) · remove (revokes its token) |
+| `GET` / `POST` | `/api/compute/jobs` | List · queue a command or watcher (`kind`, `command`, `files`, `egress`, `secretRefs`, `shareRefs`, `intervalSeconds`, `sink`, `hosted: true` = always-on on hosted VMs) |
+| `GET` / `POST` | `/api/compute/jobs/[id]` | Job + events (`?after=`) · `{ action: cancel \| pause \| resume }` |
+
+Agent side (`Authorization: Bearer cra_…`, the machine token from pairing):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/compute/agent/register` | Trade a pairing code (in Cloud, or the hosted pool token) for a machine token |
+| `POST` | `/api/compute/agent/poll` | Heartbeat in; sandbox steps, new jobs and cancellations out (long-poll ≤ 20 s) |
+| `POST` | `/api/compute/agent/ops` | Results of sandbox steps |
+| `POST` | `/api/compute/agent/jobs/[id]` | Job status, session info, results, logs and findings |
+
+Installers (not under `/api`): `GET /install-agent.sh`, `GET /install-agent.ps1`. Details: [COMPUTE.md](COMPUTE.md).
+
+Cloud Link, self-hosted side ([CLOUD_LINK.md](CLOUD_LINK.md)):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` / `PUT` / `DELETE` | `/api/cloud-connection` | Link status (workspace, plan, features) · link with `{ cloudUrl, token }` · unlink; changes need a platform admin (`CHAINRIVALS_ADMIN_EMAILS`) |
+| `POST` | `/api/cloud-connection/escalate` | Open an Investigator case in the linked Cloud workspace from a Threat Monitor alert → `{ url }` |
+
 ---
 
 ## Auth (wallet)

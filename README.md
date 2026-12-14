@@ -24,6 +24,7 @@ Hosted (ChainRivals Cloud): [chain-rival-checker.vercel.app](https://chain-rival
 | Release gate + smoke test | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
 | Self-host WatchTower (Docker) | [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) |
 | Run Foundry PoCs in sandboxes | [docs/SANDBOXES.md](docs/SANDBOXES.md) |
+| Run sandboxes, watchers and agent tasks in a VM on your own machines | [docs/COMPUTE.md](docs/COMPUTE.md) |
 | Plans and pricing | [docs/PRICING.md](docs/PRICING.md) |
 | Install telemetry (and how to turn it off) | [docs/TELEMETRY.md](docs/TELEMETRY.md) |
 | Community vs Cloud editions | [docs/EDITIONS.md](docs/EDITIONS.md) |

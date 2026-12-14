@@ -20,6 +20,7 @@ import { ConnectToEnable } from "@/components/connectors/ConnectToEnable";
 import { colors } from "@/design-system/tokens";
 import { cn } from "@/lib/utils";
 import { investigatorEscalationHref, isInvestigatorBundled } from "@/lib/edition";
+import { authFetch } from "@/lib/authFetch";
 
 interface ThreatAlert {
   id: string; sev: string; type: string; proto: string; chain: string;
@@ -134,6 +135,40 @@ Be concise, specific, and actionable.`, 1500);
       source: "watchtower_alert",
       alert: JSON.stringify(alert),
     });
+  }
+
+  /**
+   * Self-hosted install linked to ChainRivals Cloud: open the case directly in the linked workspace.
+   * Not linked (or Cloud unreachable): fall back to the hand-off link.
+   */
+  async function escalateViaCloudLink(alert: ThreatAlert, fallbackHref: string) {
+    const chain = alert.chain || "ethereum";
+    const body = {
+      title: `${alert.type} — ${alert.proto || "alert"}`.slice(0, 240),
+      severity: ["critical", "high", "medium", "low", "info"].includes(alert.sev) ? alert.sev : "high",
+      description: alert.msg,
+      chains: [chain],
+      addresses: alert.addr ? [{ chain, address: alert.addr, role: "unknown" }] : [],
+      transactions: alert.tx ? [{ chain, txHash: alert.tx, role: "incident" }] : [],
+      alertPayload: alert as unknown as Record<string, unknown>,
+    };
+    try {
+      const r = await authFetch("/api/cloud-connection/escalate", { method: "POST", body: JSON.stringify(body) });
+      const out = await r.json().catch(() => ({}));
+      if (r.ok && out.url) {
+        toast("Case opened in ChainRivals Cloud", "success");
+        window.open(out.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (r.status === 402 && out.upgradeUrl) {
+        toast(out.error || "Investigator is not part of the linked workspace's plan.", "error");
+        window.open(out.upgradeUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+    } catch {
+      /* fall back below */
+    }
+    window.open(fallbackHref, "_blank", "noopener,noreferrer");
   }
 
   const statusLabel = paused
@@ -467,6 +502,11 @@ Be concise, specific, and actionable.`, 1500);
                       href={escalation.href}
                       target={escalation.external ? "_blank" : undefined}
                       rel={escalation.external ? "noopener noreferrer" : undefined}
+                      onClick={(e) => {
+                        if (!escalation.external) return;
+                        e.preventDefault();
+                        void escalateViaCloudLink(selected, escalation.href);
+                      }}
                     >
                       <PrimaryBtn className="!min-h-10 w-full !text-[11px]">
                         <Briefcase className="size-3.5 shrink-0" aria-hidden />

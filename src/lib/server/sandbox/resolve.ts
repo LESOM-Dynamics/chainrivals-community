@@ -9,6 +9,7 @@ import {
   SANDBOX_PROVIDER_NAMES,
 } from "./registry";
 import { failoverCandidates, orderBySafety, type SandboxCandidate } from "./failover";
+import { computeCandidate } from "@/lib/server/compute/candidates";
 import type { SandboxProvider, SandboxProviderId } from "./types";
 
 export const SANDBOX_CAPABILITY = "sandbox.execute";
@@ -49,8 +50,15 @@ export async function listAvailableSandboxes(moduleId: ModuleId, orgId?: string 
   for (const env of sandboxCandidatesFromEnv()) {
     if (allowedFor(moduleId, env.id) && !out.some((o) => o.providerId === env.id)) out.push({ providerId: env.id, name: SANDBOX_PROVIDER_NAMES[env.id], source: "env" });
   }
+  const compute = await computeCandidate(moduleId, orgId).catch(() => null);
+  const computeEgress = compute?.provider.egressEnforcement;
+  if (compute) out.push({ providerId: "chainrivals_compute", name: `${SANDBOX_PROVIDER_NAMES.chainrivals_compute.replace("your machine", compute.agent.name)}`, source: "connector" });
   const preferred = preferredProvider();
-  return orderBySafety(out, (o) => SANDBOX_PROVIDER_EGRESS[o.providerId], (o) => o.providerId === preferred);
+  return orderBySafety(
+    out,
+    (o) => (o.providerId === "chainrivals_compute" && computeEgress ? computeEgress : SANDBOX_PROVIDER_EGRESS[o.providerId]),
+    (o) => o.providerId === preferred,
+  );
 }
 
 /** All usable candidates: connector installations first (in grant order), then env-configured providers. */
@@ -66,6 +74,9 @@ async function allCandidates(moduleId: ModuleId, orgId?: string | null): Promise
     if (!allowedFor(moduleId, env.id) || out.some((c) => c.providerId === env.id)) continue;
     out.push({ provider: createSandboxProvider(env.id, env.credentials), providerId: env.id, source: "env" });
   }
+  // Paired machines (ChainRivals Compute) count as a connection the org made.
+  const compute = await computeCandidate(moduleId, orgId).catch(() => null);
+  if (compute) out.push({ provider: compute.provider, providerId: "chainrivals_compute", source: "connector" });
   return out;
 }
 

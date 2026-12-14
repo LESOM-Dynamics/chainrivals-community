@@ -6,6 +6,7 @@ import { runnerProvider, runnerHealth } from "./providers/runner";
 import { locciProvider, locciHealth, type LocciCredentials } from "./providers/locci";
 import { dockProvider, dockHealth, type DockCredentials } from "./providers/dock";
 import { dockerSandboxesProvider, dockerSandboxesHealth, type DockerSandboxesCredentials } from "./providers/dockerSandboxes";
+import { computeSandboxProvider } from "@/lib/server/compute/provider";
 import { isCloudEdition } from "@/lib/edition";
 
 export const SANDBOX_PROVIDER_IDS: SandboxProviderId[] = [
@@ -18,6 +19,7 @@ export const SANDBOX_PROVIDER_IDS: SandboxProviderId[] = [
   "railway_runner",
   "chainrivals_runner",
   "dock",
+  "chainrivals_compute",
 ];
 
 /** Providers that are pre-release: shown with an "Experimental" badge, never offered in Cloud. */
@@ -33,6 +35,7 @@ export const SANDBOX_PROVIDER_NAMES: Record<SandboxProviderId, string> = {
   locci: "Locci Box",
   locci_self_hosted: "Locci Box (self-hosted microVMs)",
   dock: "Dock (experimental)",
+  chainrivals_compute: "ChainRivals Compute (your machine)",
 };
 
 /**
@@ -50,6 +53,8 @@ export const SANDBOX_PROVIDER_EGRESS: Record<SandboxProviderId, EgressEnforcemen
   railway_runner: "none",
   chainrivals_runner: "none",
   dock: "none",
+  // Floor only: each paired machine reports what its VM enforces (see resolve.ts / compute/provider.ts).
+  chainrivals_compute: "none",
 };
 
 function locciCreds(c: Record<string, string>): LocciCredentials {
@@ -124,6 +129,8 @@ export function validateSandboxCredentials(id: SandboxProviderId, c: Record<stri
       if (!c.url || !c.api_key || !c.workspace_id) return "Dock URL, API key and workspace ID are required.";
       if (!UUID_RE.test(c.workspace_id)) return "Dock workspace ID must be a UUID.";
       return checkUrl(c.url, "Dock URL");
+    case "chainrivals_compute":
+      return c.org_id ? null : "Pair a machine in ChainRivals → Compute; it is not added as a connector.";
     case "railway_runner":
     case "chainrivals_runner": {
       if (!c.url || !c.token) return "Runner URL and token are required.";
@@ -159,6 +166,8 @@ export function createSandboxProvider(id: SandboxProviderId, c: Record<string, s
       return runnerProvider({ url: c.url, token: c.token }, "chainrivals_runner", SANDBOX_PROVIDER_NAMES.chainrivals_runner);
     case "dock":
       return dockProvider(dockCreds(c));
+    case "chainrivals_compute":
+      return computeSandboxProvider({ orgId: c.org_id, agentId: c.agent_id || undefined, target: c.target === "hosted" ? "hosted" : "org", module: c.module || undefined });
   }
 }
 
@@ -180,6 +189,8 @@ export async function sandboxHealth(id: SandboxProviderId, c: Record<string, str
       return runnerHealth({ url: c.url, token: c.token });
     case "dock":
       return dockHealth(dockCreds(c));
+    case "chainrivals_compute":
+      return { ok: true, message: "Paired machines report their own health in ChainRivals → Compute." };
   }
 }
 

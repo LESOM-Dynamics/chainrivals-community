@@ -25,6 +25,14 @@ export const LazyExploitIntel = dynamic(
   },
 );
 
+export const LazyCompute = dynamic(
+  () => import("@/views/Compute"),
+  {
+    loading: () => <NavRouteFallback />,
+    ssr: false,
+  },
+);
+
 export const LazyConnectors = dynamic(
   () => import("@/views/Connectors"),
   {

@@ -13,6 +13,11 @@ The plan catalog lives in one file, [`src/lib/pricing.ts`](../src/lib/pricing.ts
 | Deep research / month | 3 | 20 | 150 | 1,000 |
 | Sandbox runs / month | 2 | 25 | 250 | 2,000 |
 | Monitored contracts | 1 | 10 | 50 | 500 |
+| Always-on hosted watchers (Compute) | — | 2 | 10 | 50 |
+| Hosted VM minutes / month | — | 600 | 3,000 | 20,000 |
+| Compute governance: groups, schedules, approval policies, audit export | — | — | ✓ | ✓ |
+| ChainRivals network intel feed | — | ✓ | ✓ | ✓ |
+| Linked self-hosted installs ([Cloud Link](CLOUD_LINK.md)) | 1 | 1 | 3 | 20 |
 | Buy | — | Self-serve | Self-serve | Sales / admin |
 
 - Limits reset on the 1st of each month (UTC). Server-side enforcement: `src/lib/server/usage.ts` (scans, AI, research, sandbox runs) and `src/lib/server/monitors.ts` (monitored contracts).

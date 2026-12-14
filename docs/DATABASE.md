@@ -30,6 +30,8 @@ Keys: [ENV_SETUP.md](ENV_SETUP.md#3-supabase-accounts-sign-in-quotas).
 | `20261124100000_briefs_signal.sql` | Signal (Briefs): categories, articles, subscribers; `profiles.platform_role` |
 | `20261126000000_sandbox_runs.sql` | `sandbox_runs`: Foundry PoC results, provider, evidence hash |
 | `20261201000000_plans_monitors_governance.sql` | Protocol/Enterprise plans; `profiles.suspended_at` / `quota_overrides`; `sandbox_run` usage metering; `monitored_contracts` + `monitor_alerts` |
+| `20261214000000_compute.sql` | ChainRivals Compute: `compute_agents` (paired machines, token hash only), `compute_pairings`, `compute_jobs` (sandbox sessions, commands, watchers; `approval_mode`/`approved_at` for approvals in the app, `target = 'cloud'` + `remote_job_id` for jobs a linked install runs in Cloud), `compute_ops`, `compute_events`; claim functions `compute_claim_jobs` / `compute_claim_ops` (SKIP LOCKED) and `compute_expire_leases` |
+| `20261215010000_cloud_connection.sql` | Cloud Link, self-hosted side: `cloud_connection` (one row: Cloud address and the encrypted link token) |
 
 Always apply **all** migrations on a new environment. Skipping the billing/RLS migration is a security issue on public deploys.
 

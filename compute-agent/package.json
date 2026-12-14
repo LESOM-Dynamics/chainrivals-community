@@ -1,0 +1,19 @@
+{
+  "name": "chainrivals-agent",
+  "version": "0.1.0",
+  "description": "ChainRivals Compute agent: pair a machine with ChainRivals and run sandboxes, watchers and agent tasks in a local VM.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "bin": { "chainrivals-agent": "src/main.ts" },
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "test": "bun test",
+    "build": "bun scripts/build.ts"
+  },
+  "dependencies": {
+    "systray2": "2.1.4"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

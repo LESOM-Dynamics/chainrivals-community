@@ -26,6 +26,7 @@ Connect one in **Connectors → Sandboxes & Compute** and grant it to **WatchTow
 | **Locci Box (self-hosted)** | microVM on your KVM host | **None** (as above) | Locci URL + API key |
 | **Railway** | ChainRivals Runner on Railway | Unenforced (Railway has no per-process firewall); uid-per-sandbox | Deploy `runner/`, paste URL + token |
 | **ChainRivals Runner (self-hosted)** | Your container/VM; uid-per-sandbox | **Dynamic** with `RUNNER_EGRESS_MODE=iptables` + `NET_ADMIN` | `docker compose --profile lab up -d runner` |
+| **ChainRivals Compute** (your machine) | The VM the agent runs on a machine you paired: WSL 2 (Windows), Apple Virtualization via Lima (macOS), QEMU/KVM via Lima or Docker + gVisor (Linux) | **Dynamic** — the ChainRivals Runner inside the VM applies per-sandbox iptables rules; **relay-only** (the machine is outside ChainRivals' control) | Pair in **Compute** (`/compute`), no connector. Used automatically when online; see [COMPUTE.md](COMPUTE.md) |
 | **Dock** ⚠️ *experimental* | Firecracker / gVisor on an enrolled host, QEMU on a laptop | **None** — open internet, private ranges blocked; **relay-only** | Self-hosted Dock control plane URL + API key + workspace ID. Community only, never Investigator |
 
 Every run reports its isolation (provider, egress during setup and run, RPC mode) in the

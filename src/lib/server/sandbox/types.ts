@@ -3,7 +3,7 @@
  * (AI-written PoCs, fuzzers, exploit replays) away from the ChainRivals server.
  *
  * Every provider (Vercel Sandbox, E2B, Daytona, Docker Sandboxes, ChainRivals Runner on Railway or
- * self-hosted, Locci, Dock) implements the same contract so features never depend on a vendor.
+ * self-hosted, Locci, Dock, ChainRivals Compute) implements the same contract so features never depend on a vendor.
  */
 
 export type SandboxProviderId =
@@ -17,7 +17,9 @@ export type SandboxProviderId =
   | "locci"
   | "locci_self_hosted"
   /** Experimental, Community self-hosters only. */
-  | "dock";
+  | "dock"
+  /** ChainRivals Compute: a VM on a machine the org paired (desktop, own server or hosted pool). */
+  | "chainrivals_compute";
 
 /**
  * Outbound network policy.

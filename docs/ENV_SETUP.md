@@ -275,6 +275,20 @@ Apply `20261126000000_sandbox_runs.sql` so runs are stored.
 
 **Check:** Security Lab → Foundry sandbox → **Test sandbox** passes. From your machine: `bun run sandbox:live`. Full guide: [SANDBOXES.md](SANDBOXES.md).
 
+### ChainRivals Compute (paired machines)
+
+Users pair their own computers and servers in **Compute** (`/compute`); nothing to configure for that beyond Supabase and the `20261214000000_compute.sql` migration. Optional:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `COMPUTE_AGENT_DOWNLOAD_BASE` | GitHub releases of this repo | Where the Compute page and the install scripts download `chainrivals-agent` (must be public) |
+| `COMPUTE_SESSION_START_TIMEOUT_MS` | `120000` | How long a sandbox waits for a paired machine to start it |
+| `CHAINRIVALS_ADMIN_EMAILS` | unset | Platform admins. On a self-hosted install they may link it to ChainRivals Cloud (Compute → ChainRivals Cloud). |
+| `CHAINRIVALS_CLOUD_URL` | `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL` | Self-hosted: the ChainRivals Cloud address to link to |
+| `CHAINRIVALS_CLOUD_LINK_TOKEN` | unset | Self-hosted: a `crl_…` link token from Cloud → Compute → Cloud Link. Links the install without the UI (wins over a link saved in the app) |
+
+Full guides: [COMPUTE.md](COMPUTE.md), [CLOUD_LINK.md](CLOUD_LINK.md).
+
 ## Final check
 
 After the last redeploy (or after filling `.env.local` and restarting `bun run dev`):
@@ -389,6 +403,11 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `SANDBOX_RPC_MODE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_RELAY_BASE_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_RELAY_SECRET` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `COMPUTE_AGENT_DOWNLOAD_BASE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `COMPUTE_SESSION_START_TIMEOUT_MS` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `CHAINRIVALS_ADMIN_EMAILS` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `CHAINRIVALS_CLOUD_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `CHAINRIVALS_CLOUD_LINK_TOKEN` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_ALLOW_DIRECT_RPC` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_DATA_CLASS_DEFAULT` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_EGRESS_ATTESTED` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |

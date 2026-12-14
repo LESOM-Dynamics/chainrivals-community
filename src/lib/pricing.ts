@@ -20,6 +20,20 @@ export interface PlanLimits {
   monitors: number;
 }
 
+/** ChainRivals Cloud features for Compute (machines in a VM on your hardware or ours). */
+export interface ComputeEntitlements {
+  /** Watchers that run always-on on ChainRivals-hosted VMs. */
+  hostedWatchers: number;
+  /** Minutes of hosted-VM time per month (commands, PoCs, watcher scans on the hosted pool). */
+  hostedMinutes: number;
+  /** Machine groups, schedules, approval policies and audit-log export. */
+  governance: boolean;
+  /** The ChainRivals network intel feed (signals pooled across workspaces). */
+  networkFeed: boolean;
+  /** Self-hosted Community installs that can link to this workspace. */
+  cloudLinks: number;
+}
+
 export interface PlanDefinition {
   id: Tier;
   name: string;
@@ -29,6 +43,7 @@ export interface PlanDefinition {
   yearlyPerMonth: number | null;
   seats: number | null;
   limits: PlanLimits;
+  compute: ComputeEntitlements;
   blurb: string;
   features: string[];
   selfServe: boolean;
@@ -42,6 +57,7 @@ export const PLANS: Record<Tier, PlanDefinition> = {
     yearlyPerMonth: null,
     seats: 1,
     limits: { scans: 5, aiAnalyses: 3, webResearch: 3, sandboxRuns: 2, monitors: 1 },
+    compute: { hostedWatchers: 0, hostedMinutes: 0, governance: false, networkFeed: false, cloudLinks: 1 },
     blurb: "Try WatchTower on a live contract.",
     features: ["Multi-chain scanner", "Threat Monitor feed", "1 monitored contract"],
     selfServe: false,
@@ -53,8 +69,9 @@ export const PLANS: Record<Tier, PlanDefinition> = {
     yearlyPerMonth: 79,
     seats: 3,
     limits: { scans: 50, aiAnalyses: 30, webResearch: 20, sandboxRuns: 25, monitors: 10 },
+    compute: { hostedWatchers: 2, hostedMinutes: 600, governance: false, networkFeed: true, cloudLinks: 1 },
     blurb: "For builders shipping and watching a handful of contracts.",
-    features: ["10 monitored contracts", "AI reports and deep research", "Foundry PoCs in a sandbox", "Live intel refresh"],
+    features: ["10 monitored contracts", "AI reports and deep research", "Foundry PoCs in a sandbox", "Live intel refresh", "2 always-on hosted watchers", "ChainRivals network intel feed"],
     selfServe: true,
   },
   protocol: {
@@ -64,8 +81,9 @@ export const PLANS: Record<Tier, PlanDefinition> = {
     yearlyPerMonth: 417,
     seats: 10,
     limits: { scans: 500, aiAnalyses: 300, webResearch: 150, sandboxRuns: 250, monitors: 50 },
+    compute: { hostedWatchers: 10, hostedMinutes: 3000, governance: true, networkFeed: true, cloudLinks: 3 },
     blurb: "For live protocols that need monitoring their team can rely on.",
-    features: ["50 monitored contracts", "Alerts to Slack, PagerDuty and more", "Fair-use scanning", "Priority support"],
+    features: ["50 monitored contracts", "10 always-on hosted watchers", "Machine groups, approval policies, audit export", "Alerts to Slack, PagerDuty and more", "Priority support"],
     selfServe: true,
   },
   enterprise: {
@@ -75,8 +93,9 @@ export const PLANS: Record<Tier, PlanDefinition> = {
     yearlyPerMonth: null,
     seats: null,
     limits: { scans: 5000, aiAnalyses: 3000, webResearch: 1000, sandboxRuns: 2000, monitors: 500 },
+    compute: { hostedWatchers: 50, hostedMinutes: 20000, governance: true, networkFeed: true, cloudLinks: 20 },
     blurb: "Uptime commitments, custom monitors and managed hosting in your cloud.",
-    features: ["Custom limits", "Uptime commitment", "Managed hosting in your VPC"],
+    features: ["Custom limits", "Uptime commitment", "Managed hosting in your VPC", "50 always-on hosted watchers"],
     selfServe: false,
   },
 };

@@ -27,10 +27,13 @@ export const CLOUD_ONLY_PATHS = [
   "supabase/migrations/20261201100000_admin_governance_telemetry.sql",
   "supabase/migrations/20261202000000_agent_api.sql",
   "supabase/migrations/20261205000000_investigator_production.sql",
+  "supabase/migrations/20261215000000_compute_cloud.sql",
+  "src/app/api/cloud",
   ".github/workflows/investigator-watch.yml",
   "docs/INVESTIGATOR.md",
   "docs/ADMIN.md",
   "docs/AGENTS_API.md",
+  "docs/CLOUD_COMPUTE.md",
 ];
 
 /** Internal-only material that should never reach the public repo either. */

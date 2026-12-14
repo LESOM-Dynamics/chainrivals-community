@@ -25,6 +25,7 @@ Everything in one place. Start at the top of your column.
 | [CHAINS.md](CHAINS.md) | Ecosystems, evidence, wallets, discovery |
 | [SECURITY_LAB.md](SECURITY_LAB.md) | Hypothesis Engine + EVM fork sims |
 | [SANDBOXES.md](SANDBOXES.md) | Foundry PoCs in isolated sandboxes (Vercel, E2B, Daytona, Railway, self-hosted runner) |
+| [COMPUTE.md](COMPUTE.md) | ChainRivals Compute: pair your computer or servers; sandboxes, watchers and agent tasks in a local VM |
 | [EDITIONS.md](EDITIONS.md) | Community (open source) vs Cloud, Investigator paywall |
 | [INVESTIGATOR.md](INVESTIGATOR.md) | IR module routes, APIs, doctrine (Cloud only) |
 | [briefs.md](briefs.md) | ChainRivals Signal publication + studio |
@@ -98,3 +99,4 @@ ChainRivals is **read-only triage**, not audit certification.
 | Release gate / smoke test | [PRODUCTION.md](PRODUCTION.md) |
 | One env variable | [ENV_SETUP.md § Variable reference](ENV_SETUP.md#variable-reference) |
 | Sandbox providers | [SANDBOXES.md](SANDBOXES.md) |
+| Paired machines (local VM) | [COMPUTE.md](COMPUTE.md) |

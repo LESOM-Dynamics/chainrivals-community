@@ -5,6 +5,21 @@ import { identifyCaller } from "@/lib/server/usage";
 import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { burstGuard } from "@/lib/server/rateLimit";
+import { networkFeed } from "@edition/intel";
+import type { ThreatIntelResult } from "@/lib/server/threatIntel";
+
+/** Add the ChainRivals network feed (Cloud plan, or a linked self-hosted install) to the result. */
+async function withNetworkFeed(orgId: string | null, result: ThreatIntelResult): Promise<ThreatIntelResult> {
+  const feed = await networkFeed(orgId).catch(() => null);
+  if (!feed) return result;
+  const seen = new Set(result.alerts.map((a) => `${a.tx || a.id}:${a.addr}`));
+  const extra = feed.alerts.filter((a) => !seen.has(`${a.tx || a.id}:${a.addr}`));
+  return {
+    configured: result.configured || feed.health.status === "live",
+    alerts: [...result.alerts, ...extra].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 250),
+    sources: [...result.sources, feed.health],
+  };
+}
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -24,7 +39,7 @@ export async function GET(request: NextRequest) {
   if (limited) return limited;
   const orgId = await orgForRequest(request);
   const result = await collectThreatIntelViaConnectors({ orgId, moduleId: "threat_monitor" });
-  return NextResponse.json(result);
+  return NextResponse.json(await withNetworkFeed(orgId, result));
 }
 
 export async function POST(request: NextRequest) {
