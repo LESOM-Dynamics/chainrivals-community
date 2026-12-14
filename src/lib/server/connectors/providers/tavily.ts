@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ConnectorAdapter, NormalizedResearchHit, ResearchQuery } from "../types";
+import { pullWebIncidents } from "../capabilities/webIntel";
 
 export const tavilyAdapter: ConnectorAdapter = {
   manifest: {
@@ -7,7 +8,7 @@ export const tavilyAdapter: ConnectorAdapter = {
     name: "Tavily",
     tagline: "Agent-oriented web search and URL extract",
     description:
-      "Search and extract public web content for exploit intelligence enrichment. Results are unverified_web leads with citations—never confirmed incidents by themselves.",
+      "Search and extract public web content. Grant it to Threat Monitor to watch the news for newly reported exploits, to Exploit Intel for enrichment, and to Investigator for OSINT on case addresses. Results are unverified_web leads with citations—never confirmed incidents by themselves.",
     category: "web_research",
     icon: "Globe",
     publisher: "ChainRivals",
@@ -17,8 +18,9 @@ export const tavilyAdapter: ConnectorAdapter = {
     capabilities: [
       { id: "web_research.search", label: "Search the public web" },
       { id: "web_research.fetch", label: "Extract URL content" },
+      { id: "threat.intel.pull", label: "Watch the news for new incidents", description: "Recent exploit reports become unverified Threat Monitor alerts" },
     ],
-    compatibleModules: ["exploit_intel", "investigator", "agents"],
+    compatibleModules: ["threat_monitor", "watchtower", "exploit_intel", "investigator", "agents"],
     docsUrl: "https://docs.tavily.com",
     credentialFields: [{ key: "api_key", label: "Tavily API key", type: "password", required: true, placeholder: "tvly-…" }],
   },
@@ -39,6 +41,9 @@ export const tavilyAdapter: ConnectorAdapter = {
   async fetchUrls(urls, credentials) {
     return tavilyExtract(urls, credentials.api_key);
   },
+  async pull(credentials, config) {
+    return pullWebIncidents("Tavily", credentials.api_key, config || {}, (q) => tavilySearch(q, credentials.api_key));
+  },
 };
 
 async function tavilySearch(query: ResearchQuery, apiKey: string): Promise<NormalizedResearchHit[]> {
@@ -51,6 +56,9 @@ async function tavilySearch(query: ResearchQuery, apiKey: string): Promise<Norma
       search_depth: depth,
       max_results: Math.min(query.filters?.maxResults || 8, 20),
       include_domains: query.filters?.domains,
+      ...(query.intent === "watch_incidents" ? { topic: "news" } : {}),
+      ...(query.filters?.startDate ? { start_date: query.filters.startDate.slice(0, 10) } : {}),
+      ...(query.filters?.endDate ? { end_date: query.filters.endDate.slice(0, 10) } : {}),
     }),
     signal: AbortSignal.timeout(30_000),
   });

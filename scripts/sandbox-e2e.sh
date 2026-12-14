@@ -72,4 +72,4 @@ for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8787/v1/health >/dev/null && 
 export CR_SANDBOX_E2E=1 CR_E2E_RUNNER_TOKEN=$TOKEN CR_E2E_UPSTREAM=$RPC
 TARGETS="src/lib/server/sandbox"
 [ -d src/ee ] && TARGETS="$TARGETS src/ee"
-npx vitest run $TARGETS
+npx vitest run ${E2E_ONLY:-$TARGETS}

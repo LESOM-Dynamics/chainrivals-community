@@ -37,10 +37,10 @@ Providers: `src/lib/server/connectors/providers/`
 | Cloud / platform | Supabase | Auth, quotas, persistence (env also bootstraps) |
 | Billing | Stripe | Pro checkout / portal (env fallback) |
 | Security intelligence | Forta, generic HTTPS, session BYOK | Threat Monitor feeds |
-| Web research | Exa, Tavily | Exploit Intel external research (`unverified_web`) |
+| Web research | Exa, Tavily | Threat Monitor web watch (newly reported exploits as unverified alerts), Exploit Intel research, Investigator OSINT on case addresses, agents — all `unverified_web` |
 | Collaboration | Slack, Teams, Discord, PagerDuty, Linear, Jira, Notion | Outbound notify / tickets |
 | Observability | Sentry, Alertmanager, Datadog, GitHub, GitLab | Inbound webhooks |
-| Sandboxes & Compute | ChainRivals Runner (self-hosted / Railway), Vercel Sandbox, E2B, Daytona, Locci Box | Security Lab Foundry PoCs ([SANDBOXES.md](SANDBOXES.md)) |
+| Sandboxes & Compute | ChainRivals Runner (self-hosted / Railway), Vercel Sandbox, E2B, Docker Sandboxes, Daytona, Locci Box | Security Lab Foundry PoCs ([SANDBOXES.md](SANDBOXES.md)) |
 | Coming soon | Listed in registry via `comingSoonAdapters` | UI shows as unavailable |
 
 ## APIs
@@ -75,6 +75,8 @@ Capability helpers (modules call these, not raw credentials):
 
 - Prefer Marketplace for shared team credentials; leave env as bootstrap/fallback.
 - BYOK in Threat Monitor is **session-only** and separate from durable Marketplace installs.
+- **Exa / Tavily for Threat Monitor:** grant the install to **Threat Monitor** with the "Watch the web for new incidents" capability. Each poll reuses one cached search for 15 minutes (`THREAT_WEB_WATCH_TTL_SECONDS`), looks back 48 hours across security-firm and crypto-news domains, and shows hits as "Web report · unverified" alerts. Optional install config: `watchQuery`, `domains`, `lookbackHours` (6–336), `maxResults` (1–25). Web reports never feed address reputation (the agent API's verdicts) because they are unverified.
+- **Exa / Tavily for Investigator:** grant to **Investigator**; the case Evidence tab's "Search the web" searches the attacker addresses, key transactions and the incident, and seals chosen hits as unverified evidence.
 - Outbound deliveries run on Vercel Cron once daily on Hobby (`vercel.json`); upgrade for sub-daily.
 - Never log decrypted connector secrets.
 

@@ -401,6 +401,14 @@ Be concise, specific, and actionable.`, 1500);
                         <SevBadge sev={a.sev} />
                         <span className="font-display text-xs font-bold text-foreground">{a.type}</span>
                         <span className="font-mono text-[11px] font-semibold text-muted-foreground">{a.proto}</span>
+                        {a.type.startsWith("web_report") && (
+                          <span
+                            title="Found by web search (Exa / Tavily). Someone reported this; confirm it on-chain before acting."
+                            className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-400"
+                          >
+                            Web report · unverified
+                          </span>
+                        )}
                         {a.usdAtRisk && (
                           <span className="font-mono text-[11px] font-bold text-red-400">
                             ~{fmtUSD(Number(a.usdAtRisk))} at risk

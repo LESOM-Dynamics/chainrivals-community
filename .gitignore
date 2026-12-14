@@ -89,3 +89,5 @@ graphify-out/
 # Graphify skill backup copies / installer temp dirs
 **/*.bak
 **/.references.*.tmp/
+
+_to_delete/

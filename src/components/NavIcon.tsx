@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   FileText,
   Rss,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +28,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   ShieldAlert,
   FileText,
   Rss,
+  Users,
 };
 
 interface NavIconProps {

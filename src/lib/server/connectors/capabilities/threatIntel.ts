@@ -62,6 +62,27 @@ export async function collectThreatIntelViaConnectors(opts?: {
     }
   }
 
+  // Web incident watch from env keys (THREAT_WEB_WATCH=on) when no Exa/Tavily install is granted here.
+  if ((process.env.THREAT_WEB_WATCH || "").toLowerCase() === "on") {
+    const grantedProviders = new Set(matched.map((m) => m.installation.provider_id));
+    const envWatch: Array<[string, string | undefined]> = [
+      ["exa", process.env.EXA_API_KEY],
+      ["tavily", process.env.TAVILY_API_KEY],
+    ];
+    for (const [providerId, key] of envWatch) {
+      if (!key || grantedProviders.has(providerId)) continue;
+      const adapter = getConnector(providerId);
+      if (!adapter?.pull) continue;
+      try {
+        const events = await adapter.pull({ api_key: key }, {});
+        connectorAlerts.push(...events.map(eventToAlert));
+        sources.push({ id: `env:${providerId}`, name: `${adapter.manifest.name} web watch`, status: "live", count: events.length });
+      } catch (error: any) {
+        sources.push({ id: `env:${providerId}`, name: `${adapter.manifest.name} web watch`, status: "error", count: 0, error: error?.message || "Pull failed" });
+      }
+    }
+  }
+
   // Also surface env-synthesized forta/generic when no matching installation exists.
   const installations = await listInstallations({ orgId: opts?.orgId, includeSystem: true });
   const hasFortaInstall = installations.some((i) => i.provider_id === "forta" && i.status === "connected");

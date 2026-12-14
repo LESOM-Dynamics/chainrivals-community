@@ -223,6 +223,7 @@ Optional: set `GITHUB_TOKEN` (classic or fine-grained read-only) to raise GitHub
 | Install heartbeat (self-hosted) | `CHAINRIVALS_TELEMETRY`, `CHAINRIVALS_TELEMETRY_URL` | Nothing to obtain. Self-hosted production installs send one anonymous heartbeat a day (version, edition, deployment type, yes/no feature flags). Set `CHAINRIVALS_TELEMETRY=off` (or `DO_NOT_TRACK=1`) to disable. See [TELEMETRY.md](TELEMETRY.md). |
 | Connectors Marketplace | `CONNECTORS_ENCRYPTION_KEY`, optional `CRON_SECRET`, optional `EXA_API_KEY` / `TAVILY_API_KEY` | Generate a 32+ byte hex secret for encrypting connector credentials. Apply `supabase/migrations/20261119000000_connectors_marketplace.sql`. Connect Supabase, Stripe, Exa, Tavily, Slack, and other providers at **/connectors**; env remains a fallback where noted. Optional `CRON_SECRET` authorizes `/api/cron/connector-deliveries`. See [PRODUCTION.md](PRODUCTION.md#connectors-marketplace). |
 | Security Lab fork simulation | `TENDERLY_ACCESS_KEY`, `TENDERLY_ACCOUNT_SLUG`, `TENDERLY_PROJECT_SLUG` | [dashboard.tenderly.co](https://dashboard.tenderly.co) → create a project. Both slugs appear in its URL (`/<account>/<project>`). **Account settings → Access tokens** → generate a key. Alternative: `EVM_FORK_RPC_URL` pointing at a self-hosted Anvil fork. |
+| Threat Monitor web watch | Exa or Tavily connector granted to **Threat Monitor**, or `EXA_API_KEY` / `TAVILY_API_KEY` with `THREAT_WEB_WATCH=on`; optional `THREAT_WEB_WATCH_TTL_SECONDS` | [dashboard.exa.ai/api-keys](https://dashboard.exa.ai/api-keys) or [app.tavily.com](https://app.tavily.com). Recent exploit reports from security firms and crypto news become **unverified** Threat Monitor alerts (marked "Web report"). Results are cached for 15 minutes by default to save search credits. The same keys power Exploit Intel research and Investigator OSINT. |
 | Threat Monitor | `FORTA_API_KEY` + `FORTA_BOT_IDS`, or `THREAT_INTEL_FEED_URL`, or `THREAT_INTEL_SOURCES_JSON` | Forta: [app.forta.network](https://app.forta.network) → API keys; pick bot IDs from the Forta bot directory. Other licensed feeds: see the JSON format in [PRODUCTION.md](PRODUCTION.md#multi-source-threat-intake). |
 | Wallet deployment discovery | `SOLANA_PROGRAM_INDEXER_URL`, `STELLAR_CONTRACT_INDEXER_URL`, `NEAR_CONTRACT_INDEXER_URL` (+ `_TOKEN`) | Your own indexer endpoint returning the JSON shapes in [PRODUCTION.md](PRODUCTION.md#optional-external-data-contracts). Without it, discovery reports that it is unavailable rather than guessing. |
 | Solana verified Rust ingest | `GITHUB_TOKEN` (optional) | GitHub → Settings → Developer settings → Personal access tokens (read-only `contents` is enough). Raises API rate limits when OtterSec-linked repos are pulled into Evidence. |
@@ -252,6 +253,8 @@ Security Lab runs Foundry proof-of-concept tests in an isolated sandbox. Easiest
 | Vercel Sandbox | `VERCEL_SANDBOX_TOKEN`, `VERCEL_SANDBOX_TEAM_ID`, `VERCEL_SANDBOX_PROJECT_ID` | Vercel → **Account Settings → Tokens**; team ID under **Team Settings**; project ID under **Project Settings**. |
 | E2B | `E2B_API_KEY`, optional `E2B_TEMPLATE`, `E2B_DOMAIN` | [e2b.dev/dashboard](https://e2b.dev/dashboard) → API keys. |
 | Daytona | `DAYTONA_API_KEY`, optional `DAYTONA_API_URL`, `DAYTONA_TARGET` | [app.daytona.io](https://app.daytona.io) → Keys. |
+| Dock (experimental, Community only) | `DOCK_API_URL`, `DOCK_API_KEY`, `DOCK_WORKSPACE_ID`, optional `DOCK_IMAGE`, `DOCK_ENVIRONMENT` | Your self-hosted Dock control plane → Developers → API keys, and your workspace ID. See [SANDBOXES.md](SANDBOXES.md#dock-experimental). |
+| Docker Sandboxes | `DOCKER_SANDBOXES_USERNAME`, `DOCKER_SANDBOXES_TOKEN`, optional `DOCKER_SANDBOXES_ORG`, `DOCKER_SANDBOXES_IMAGE`, `DOCKER_SANDBOXES_SIZE`, `DOCKER_SANDBOXES_START_TIMEOUT_MS` | Docker account with Cloud Sandboxes access → **Account settings → Personal access tokens**, tick **Allow Cloud Sandboxes access**. The username is your Docker ID. |
 | Locci Box | `LOCCI_API_KEY`, optional `LOCCI_API_URL`, `LOCCI_POOL`; self-hosted: `LOCCI_SELF_HOSTED_URL`, `LOCCI_SELF_HOSTED_API_KEY` | [box.locci.cloud](https://box.locci.cloud). Relay mode only. |
 
 | Setting | Default | Meaning |
@@ -263,6 +266,8 @@ Security Lab runs Foundry proof-of-concept tests in an isolated sandbox. Easiest
 | `SANDBOX_RELAY_BASE_URL` | `APP_URL` | Base URL the sandbox uses to reach `/api/sandbox/rpc/*` (e.g. `http://watchtower:8080` in Docker) |
 | `SANDBOX_RELAY_SECRET` | `CONNECTORS_ENCRYPTION_KEY` | Signs run-scoped relay tokens |
 | `SANDBOX_ALLOW_DIRECT_RPC` | unset | `1` lets relay-only providers run with direct RPC (not recommended) |
+| `SANDBOX_DATA_CLASS_DEFAULT` | unset | `confidential` treats every run as confidential (only egress-blocking sandboxes; see [SANDBOXES.md](SANDBOXES.md#confidential-runs)) |
+| `SANDBOX_EGRESS_ATTESTED` | unset | Comma-separated self-hosted providers whose host you firewall yourself (`locci_self_hosted`, `chainrivals_runner`, `dock`), so they may run confidential code |
 | `SANDBOX_FOUNDRY_VERSION`, `SANDBOX_FORGE_STD_REF`, `SANDBOX_FORGE_STD_URL` | `stable`, `v1.9.7`, GitHub | Toolchain pins; the URL is an optional forge-std mirror |
 | `SANDBOX_SMOKE_PROBE_URL` | `https://example.com` | Host the **Test sandbox** egress check expects to be blocked |
 
@@ -303,6 +308,8 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `CHAINRIVALS_TELEMETRY_URL` | server | [Optional integrations](#7-optional-integrations) |
 | `EXA_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
 | `TAVILY_API_KEY` | server secret | [Optional integrations](#7-optional-integrations) |
+| `THREAT_WEB_WATCH` | server | [Optional integrations](#7-optional-integrations) |
+| `THREAT_WEB_WATCH_TTL_SECONDS` | server | [Optional integrations](#7-optional-integrations) |
 | `OPENAI_API_KEY` | server secret | [AI providers](#7-optional-integrations) |
 | `OPENAI_MODEL` | server | [AI providers](#7-optional-integrations) |
 | `AI_FALLBACK_ORDER` | server | [AI providers](#7-optional-integrations) |
@@ -362,6 +369,17 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `DAYTONA_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `DAYTONA_API_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `DAYTONA_TARGET` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCK_API_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCK_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCK_WORKSPACE_ID` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCK_IMAGE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCK_ENVIRONMENT` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_USERNAME` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_TOKEN` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_ORG` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_IMAGE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_SIZE` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `DOCKER_SANDBOXES_START_TIMEOUT_MS` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `LOCCI_API_KEY` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `LOCCI_API_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `LOCCI_SELF_HOSTED_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
@@ -372,6 +390,8 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `SANDBOX_RELAY_BASE_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_RELAY_SECRET` | server secret | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_ALLOW_DIRECT_RPC` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_DATA_CLASS_DEFAULT` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
+| `SANDBOX_EGRESS_ATTESTED` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_SMOKE_PROBE_URL` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_FOUNDRY_VERSION` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |
 | `SANDBOX_FORGE_STD_REF` | server | [Sandboxes](#9-sandboxes-foundry-pocs) |

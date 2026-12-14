@@ -153,6 +153,7 @@ export const NAV_ITEMS: NavItemDef[] = [
   { id: "investigator-entities", path: "/investigator/entities", label: "Entities", iconId: "Network", scope: "investigator" },
   { id: "investigator-interventions", path: "/investigator/interventions", label: "Interventions", iconId: "ShieldAlert", scope: "investigator" },
   { id: "investigator-reports", path: "/investigator/reports", label: "Reports", iconId: "FileText", scope: "investigator" },
+  { id: "investigator-team", path: "/investigator/team", label: "Team", iconId: "Users", scope: "investigator" },
 ];
 
 export interface NavGroupDef {
@@ -179,7 +180,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
     id: "investigator",
     label: "Investigator",
     module: "investigator",
-    itemIds: ["investigator", "investigator-entities", "investigator-interventions", "investigator-reports"],
+    itemIds: ["investigator", "investigator-entities", "investigator-interventions", "investigator-reports", "investigator-team"],
   },
   { id: "platform-footer", label: "Integrations", itemIds: ["connectors"], footer: true },
 ];

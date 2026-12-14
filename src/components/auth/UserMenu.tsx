@@ -1,4 +1,4 @@
-import { LogOut, Crown, Sparkles, ShieldCheck } from "lucide-react";
+import { LogOut, Crown, Sparkles, ShieldCheck, Bot } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,7 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
   const showUpgrade = billingEnabled && (tier === "free" || tier === "pro");
   const upgradeLabel = tier === "pro" ? "Upgrade to Protocol" : "See plans";
   const showAdmin = platformAdmin && isCloudEdition();
+  const showAgents = isCloudEdition();
   const goTo = (path: string) => window.location.assign(path);
   const billing = async (kind: "checkout" | "portal") => {
     const error = await openBilling(kind);
@@ -195,6 +196,20 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
               {upgradeLabel}
             </button>
           )}
+          {showAgents && (
+            <button
+              type="button"
+              onClick={() => goTo("/agents")}
+              className={cn(
+                "flex w-full items-center justify-center gap-2 border border-border bg-background/60 text-xs font-semibold text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                embedded ? "rounded-lg py-1.5" : "rounded-xl py-2.5",
+              )}
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Agent API
+            </button>
+          )}
           {showAdmin && (
             <button
               type="button"
@@ -255,6 +270,12 @@ export function UserMenu({ variant = "default", embedded = false }: UserMenuProp
           >
             <Crown className="h-3.5 w-3.5" />
             {upgradeLabel}
+          </DropdownMenuItem>
+        )}
+        {showAgents && (
+          <DropdownMenuItem onClick={() => goTo("/agents")} className="gap-2" style={{ fontFamily: "var(--font-mono)" }}>
+            <Bot className="h-3.5 w-3.5" />
+            Agent API
           </DropdownMenuItem>
         )}
         {showAdmin && (

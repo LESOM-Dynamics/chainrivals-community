@@ -31,6 +31,8 @@ describe.skipIf(!E2E)("foundry API route + connectors (live runner)", () => {
     vi.stubEnv("CHAINRIVALS_RUNNER_TOKEN", process.env.CR_E2E_RUNNER_TOKEN || "e2e-runner-token-0123456789abcdef");
     vi.stubEnv("SANDBOX_RPC_URL_1", "http://127.0.0.1:8547");
     vi.stubEnv("SANDBOX_RPC_MODE", "direct");
+    // The runner can't restrict egress, so direct RPC is opt-in; the local Anvil URL has no key.
+    vi.stubEnv("SANDBOX_ALLOW_DIRECT_RPC", "1");
     const route = await import("@/app/api/simulation/foundry/route");
 
     const status = await (await route.GET(new Request("http://x/api/simulation/foundry"))).json();

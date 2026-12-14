@@ -28,6 +28,7 @@ describe("mayRun", () => {
     expect(mayRun("public", "locci", "none").ok).toBe(true);
     expect(mayRun("confidential", "e2b", "dynamic").ok).toBe(true);
     expect(mayRun("confidential", "daytona", "static").ok).toBe(true);
+    expect(mayRun("confidential", "docker_sandboxes", "static").ok).toBe(true);
     expect(mayRun("confidential", "locci", "none").ok).toBe(false);
     vi.stubEnv("SANDBOX_EGRESS_ATTESTED", "dock,railway_runner,locci");
     expect([...attestedProviders()]).toEqual(["dock"]);

@@ -22,8 +22,10 @@ export interface DataClassDecision {
 }
 
 export function classifyRun(input: {
-  template: string;
-  moduleId: string;
+  // Optional in the type only: the repo builds with strict off, where z.infer marks every
+  // FoundryRunInput field optional. Callers pass parsed input, so both are always set.
+  template?: string;
+  moduleId?: string;
   dataClass?: DataClass;
 }): DataClassDecision {
   if (input.template === "custom") return { dataClass: "confidential", reason: "custom harness source is not public" };
@@ -59,4 +61,4 @@ export function mayRun(dataClass: DataClass, providerId: SandboxProviderId, egre
 }
 
 export const CONFIDENTIAL_PROVIDERS_HINT =
-  "E2B, Vercel Sandbox, Daytona, or a ChainRivals Runner with RUNNER_EGRESS_MODE=iptables. Self-hosters who firewall the host can list it in SANDBOX_EGRESS_ATTESTED (locci_self_hosted, chainrivals_runner, dock).";
+  "E2B, Vercel Sandbox, Daytona, Docker Sandboxes, or a ChainRivals Runner with RUNNER_EGRESS_MODE=iptables. Self-hosters who firewall the host can list it in SANDBOX_EGRESS_ATTESTED (locci_self_hosted, chainrivals_runner, dock).";

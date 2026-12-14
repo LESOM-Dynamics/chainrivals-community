@@ -5,12 +5,14 @@ import { daytonaProvider, daytonaHealth } from "./providers/daytona";
 import { runnerProvider, runnerHealth } from "./providers/runner";
 import { locciProvider, locciHealth, type LocciCredentials } from "./providers/locci";
 import { dockProvider, dockHealth, type DockCredentials } from "./providers/dock";
+import { dockerSandboxesProvider, dockerSandboxesHealth, type DockerSandboxesCredentials } from "./providers/dockerSandboxes";
 import { isCloudEdition } from "@/lib/edition";
 
 export const SANDBOX_PROVIDER_IDS: SandboxProviderId[] = [
   "vercel_sandbox",
   "e2b",
   "daytona",
+  "docker_sandboxes",
   "locci",
   "locci_self_hosted",
   "railway_runner",
@@ -25,6 +27,7 @@ export const SANDBOX_PROVIDER_NAMES: Record<SandboxProviderId, string> = {
   vercel_sandbox: "Vercel Sandbox",
   e2b: "E2B",
   daytona: "Daytona",
+  docker_sandboxes: "Docker Sandboxes",
   railway_runner: "Railway (ChainRivals Runner)",
   chainrivals_runner: "ChainRivals Runner (self-hosted)",
   locci: "Locci Box",
@@ -41,6 +44,7 @@ export const SANDBOX_PROVIDER_EGRESS: Record<SandboxProviderId, EgressEnforcemen
   vercel_sandbox: "dynamic",
   e2b: "dynamic",
   daytona: "static",
+  docker_sandboxes: "static",
   locci: "none",
   locci_self_hosted: "none",
   railway_runner: "none",
@@ -64,6 +68,16 @@ function dockCreds(c: Record<string, string>): DockCredentials {
     workspaceId: c.workspace_id,
     image: c.image || undefined,
     environment: c.environment || undefined,
+  };
+}
+
+function dockerSandboxesCreds(c: Record<string, string>): DockerSandboxesCredentials {
+  return {
+    username: c.username,
+    token: c.token,
+    org: c.org || undefined,
+    image: c.image || undefined,
+    size: c.size || undefined,
   };
 }
 
@@ -94,6 +108,11 @@ export function validateSandboxCredentials(id: SandboxProviderId, c: Record<stri
       return c.api_key ? null : "E2B API key is required.";
     case "daytona":
       return c.api_key ? null : "Daytona API key is required.";
+    case "docker_sandboxes":
+      if (!c.username || !c.token) return "Docker ID and personal access token are required.";
+      if (c.org && !UUID_RE.test(c.org)) return "Organization must be the organization's UUID.";
+      if (c.size && !["micro", "small", "medium", "large", "xl"].includes(c.size)) return "Size must be micro, small, medium, large or xl.";
+      return null;
     case "locci":
       if (!c.api_key) return "Locci API key is required.";
       return c.url ? checkUrl(c.url, "Locci URL") : null;
@@ -129,6 +148,8 @@ export function createSandboxProvider(id: SandboxProviderId, c: Record<string, s
       return e2bProvider({ apiKey: c.api_key, template: c.template || undefined });
     case "daytona":
       return daytonaProvider({ apiKey: c.api_key, apiUrl: c.api_url || undefined, target: c.target || undefined, image: c.image || undefined });
+    case "docker_sandboxes":
+      return dockerSandboxesProvider(dockerSandboxesCreds(c));
     case "locci":
     case "locci_self_hosted":
       return locciProvider(locciCreds(c), id, SANDBOX_PROVIDER_NAMES[id]);
@@ -149,6 +170,8 @@ export async function sandboxHealth(id: SandboxProviderId, c: Record<string, str
       return e2bHealth({ apiKey: c.api_key });
     case "daytona":
       return daytonaHealth({ apiKey: c.api_key, apiUrl: c.api_url || undefined, target: c.target || undefined });
+    case "docker_sandboxes":
+      return dockerSandboxesHealth(dockerSandboxesCreds(c));
     case "locci":
     case "locci_self_hosted":
       return locciHealth(locciCreds(c));
@@ -172,6 +195,18 @@ export function sandboxCandidatesFromEnv(): Array<{ id: SandboxProviderId; crede
       ? { id: "vercel_sandbox", credentials: { token: e.VERCEL_SANDBOX_TOKEN, team_id: e.VERCEL_SANDBOX_TEAM_ID, project_id: e.VERCEL_SANDBOX_PROJECT_ID } }
       : null,
     e.E2B_API_KEY ? { id: "e2b", credentials: { api_key: e.E2B_API_KEY, template: e.E2B_TEMPLATE || "" } } : null,
+    e.DOCKER_SANDBOXES_USERNAME && e.DOCKER_SANDBOXES_TOKEN
+      ? {
+          id: "docker_sandboxes",
+          credentials: {
+            username: e.DOCKER_SANDBOXES_USERNAME,
+            token: e.DOCKER_SANDBOXES_TOKEN,
+            org: e.DOCKER_SANDBOXES_ORG || "",
+            image: e.DOCKER_SANDBOXES_IMAGE || "",
+            size: e.DOCKER_SANDBOXES_SIZE || "",
+          },
+        }
+      : null,
     e.DAYTONA_API_KEY ? { id: "daytona", credentials: { api_key: e.DAYTONA_API_KEY, api_url: e.DAYTONA_API_URL || "", target: e.DAYTONA_TARGET || "" } } : null,
     e.LOCCI_API_KEY
       ? { id: "locci", credentials: { api_key: e.LOCCI_API_KEY, url: e.LOCCI_API_URL || "", pool: e.LOCCI_POOL || "" } }

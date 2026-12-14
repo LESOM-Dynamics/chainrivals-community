@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 import type { ConnectorAdapter, NormalizedResearchHit, ResearchQuery } from "../types";
+import { pullWebIncidents } from "../capabilities/webIntel";
 
 export const exaAdapter: ConnectorAdapter = {
   manifest: {
     id: "exa",
     name: "Exa",
-    tagline: "Neural web search for exploit research and postmortems",
+    tagline: "Neural web search for threat intel, exploit research and OSINT",
     description:
-      "Search the public web for security research, incident reports, advisories, and technical write-ups. Results are labeled unverified_web and are never treated as confirmed on-chain evidence.",
+      "Search the public web for security research, incident reports, advisories, and technical write-ups. Grant it to Threat Monitor to watch the web for newly reported exploits, to Exploit Intel for enrichment, and to Investigator for OSINT on case addresses. Results are labeled unverified_web and are never treated as confirmed on-chain evidence.",
     category: "web_research",
     icon: "Search",
     publisher: "ChainRivals",
@@ -17,8 +18,9 @@ export const exaAdapter: ConnectorAdapter = {
     capabilities: [
       { id: "web_research.search", label: "Search the public web", description: "Run Exa searches on your behalf" },
       { id: "web_research.fetch", label: "Fetch page contents", description: "Retrieve highlights/text for known URLs" },
+      { id: "threat.intel.pull", label: "Watch the web for new incidents", description: "Recent exploit reports become unverified Threat Monitor alerts" },
     ],
-    compatibleModules: ["exploit_intel", "investigator", "agents"],
+    compatibleModules: ["threat_monitor", "watchtower", "exploit_intel", "investigator", "agents"],
     docsUrl: "https://exa.ai/docs",
     credentialFields: [{ key: "api_key", label: "Exa API key", type: "password", required: true }],
   },
@@ -39,6 +41,9 @@ export const exaAdapter: ConnectorAdapter = {
   async fetchUrls(urls, credentials) {
     return exaContents(urls, credentials.api_key);
   },
+  async pull(credentials, config) {
+    return pullWebIncidents("Exa", credentials.api_key, config || {}, (q) => exaSearch(q, credentials.api_key));
+  },
 };
 
 async function exaSearch(query: ResearchQuery, apiKey: string): Promise<NormalizedResearchHit[]> {
@@ -47,7 +52,11 @@ async function exaSearch(query: ResearchQuery, apiKey: string): Promise<Normaliz
     query: query.query,
     type,
     numResults: Math.min(query.filters?.maxResults || 8, 20),
-    contents: { highlights: true, text: { maxCharacters: 1200 } },
+    contents: {
+      highlights: true,
+      text: { maxCharacters: 1200 },
+      ...(query.prefer?.freshHours ? { maxAgeHours: Math.max(1, Math.round(query.prefer.freshHours)) } : {}),
+    },
   };
   if (query.filters?.domains?.length) body.includeDomains = query.filters.domains;
   if (query.filters?.startDate) body.startPublishedDate = query.filters.startDate;
@@ -61,7 +70,7 @@ async function exaSearch(query: ResearchQuery, apiKey: string): Promise<Normaliz
   });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    throw new Error(err?.error || `Exa HTTP ${response.status}`);
+    throw new Error(`${err?.error || `Exa HTTP ${response.status}`}${err?.tag ? ` (${err.tag})` : ""}`);
   }
   const data = await response.json();
   const now = new Date().toISOString();

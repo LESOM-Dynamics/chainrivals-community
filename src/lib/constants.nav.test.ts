@@ -26,7 +26,7 @@ describe("module navigation IA", () => {
   });
 
   it("places Investigator surfaces under investigator scope", () => {
-    for (const id of ["investigator", "investigator-entities", "investigator-interventions", "investigator-reports"]) {
+    for (const id of ["investigator", "investigator-entities", "investigator-interventions", "investigator-reports", "investigator-team"]) {
       expect(getNavItemById(id)?.scope).toBe("investigator");
     }
   });

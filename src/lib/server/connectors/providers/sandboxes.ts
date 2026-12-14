@@ -69,6 +69,29 @@ export const e2bAdapter = sandboxAdapter("e2b", {
   ],
 });
 
+export const dockerSandboxesAdapter = sandboxAdapter("docker_sandboxes", {
+  name: "Docker Sandboxes",
+  tagline: "Docker Cloud microVMs, one per run, with a network allowlist",
+  description:
+    "Runs Security Lab PoCs and Investigator exploit replays in Docker Cloud Sandboxes: each run gets its own microVM with its own kernel, deleted afterwards. Outbound traffic is deny-all except the toolchain hosts and the RPC relay, enforced by Docker outside the VM and fixed at creation (reported as static egress).",
+  icon: "Container",
+  featured: true,
+  docsUrl: "https://docs.docker.com/ai/sandboxes-api/",
+  setupHints: [
+    "Your Docker account needs Cloud Sandboxes access (pay-as-you-go compute).",
+    "Create a personal access token at app.docker.com → Account settings → Personal access tokens, and tick \"Allow Cloud Sandboxes access\".",
+    "Optional: an organization UUID to create sandboxes in a Docker organization, an image with Foundry pre-installed, and a size (micro, small, medium, large, xl).",
+    "The RPC relay must be on a public HTTPS URL (APP_URL or SANDBOX_RELAY_BASE_URL) so the sandbox can reach it.",
+  ],
+  credentialFields: [
+    { key: "username", label: "Docker ID", type: "text", required: true, placeholder: "your-docker-id" },
+    { key: "token", label: "Personal access token", type: "password", required: true, placeholder: "dckr_pat_…" },
+    { key: "org", label: "Organization UUID (optional)", type: "text", placeholder: "00000000-0000-0000-0000-000000000000" },
+    { key: "image", label: "Image (optional)", type: "text", placeholder: "buildpack-deps:bookworm-curl" },
+    { key: "size", label: "Size (optional)", type: "text", placeholder: "small" },
+  ],
+});
+
 export const daytonaAdapter = sandboxAdapter("daytona", {
   name: "Daytona",
   tagline: "Fast, ephemeral dev sandboxes",
@@ -185,6 +208,7 @@ export const dockAdapter = sandboxAdapter("dock", {
 export const sandboxAdapters: ConnectorAdapter[] = [
   vercelSandboxAdapter,
   e2bAdapter,
+  dockerSandboxesAdapter,
   daytonaAdapter,
   locciAdapter,
   locciSelfHostedAdapter,

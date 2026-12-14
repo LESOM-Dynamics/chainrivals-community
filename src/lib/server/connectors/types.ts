@@ -110,10 +110,11 @@ export interface NormalizedResearchHit {
 
 export interface ResearchQuery {
   query: string;
-  intent?: "exploit_discovery" | "enrich_incident" | "advisory" | "campaign" | "generic";
+  intent?: "exploit_discovery" | "enrich_incident" | "advisory" | "campaign" | "generic" | "watch_incidents" | "investigate";
   entities?: { protocol?: string; address?: string; chain?: string; cve?: string; tx?: string };
   filters?: { domains?: string[]; startDate?: string; endDate?: string; maxResults?: number };
-  prefer?: { depth?: "lite" | "standard" | "deep" };
+  /** freshHours: prefer content crawled within this many hours (providers that support it). */
+  prefer?: { depth?: "lite" | "standard" | "deep"; freshHours?: number };
 }
 
 export interface NotifyPayload {

@@ -2,7 +2,7 @@
  * Sandbox abstraction: short-lived, isolated compute for running untrusted code
  * (AI-written PoCs, fuzzers, exploit replays) away from the ChainRivals server.
  *
- * Every provider (Vercel Sandbox, E2B, Daytona, ChainRivals Runner on Railway or
+ * Every provider (Vercel Sandbox, E2B, Daytona, Docker Sandboxes, ChainRivals Runner on Railway or
  * self-hosted, Locci, Dock) implements the same contract so features never depend on a vendor.
  */
 
@@ -10,6 +10,8 @@ export type SandboxProviderId =
   | "vercel_sandbox"
   | "e2b"
   | "daytona"
+  /** Docker Cloud Sandboxes: one microVM per sandbox on Docker-managed infrastructure. */
+  | "docker_sandboxes"
   | "chainrivals_runner"
   | "railway_runner"
   | "locci"

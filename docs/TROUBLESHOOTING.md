@@ -126,7 +126,7 @@ Endpoint must be HTTPS and on the built-in allow-list or `THREAT_INTEL_BYOK_ALLO
 
 ### Investigation APIs error after deploy
 
-Apply `supabase/migrations/20261119180000_investigator_ir.sql` (and prior migrations). See [INVESTIGATOR.md](INVESTIGATOR.md).
+Apply all Investigator migrations, through `20261205000000_investigator_production.sql`. A missing `active_org_id`, `org_invitations` or `last_seen_block` column means that last one is not applied. See [INVESTIGATOR.md](INVESTIGATOR.md).
 
 ## Still stuck?
 

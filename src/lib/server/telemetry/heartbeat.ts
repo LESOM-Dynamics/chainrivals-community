@@ -73,6 +73,7 @@ function sandboxProviders(env: NodeJS.ProcessEnv): string[] {
   if (env.VERCEL_SANDBOX_TOKEN || env.VERCEL_OIDC_TOKEN) out.push("vercel");
   if (env.E2B_API_KEY) out.push("e2b");
   if (env.DAYTONA_API_KEY) out.push("daytona");
+  if (env.DOCKER_SANDBOXES_TOKEN) out.push("docker");
   if (env.LOCCI_API_KEY || env.LOCCI_SELF_HOSTED_URL) out.push("locci");
   return out;
 }

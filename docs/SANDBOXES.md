@@ -20,6 +20,7 @@ Connect one in **Connectors → Sandboxes & Compute** and grant it to **WatchTow
 | --- | --- | --- | --- |
 | **Vercel Sandbox** | Firecracker microVM | **Dynamic** — toolchain hosts during setup, then only the RPC relay | Access token + team ID + project ID |
 | **E2B** | Firecracker microVM | **Dynamic** — deny-by-default, narrowed after setup | API key (+ optional Foundry template) |
+| **Docker Sandboxes** | Docker Cloud microVM (own kernel), one per run | **Static** — deny-all plus `host:443` allow rules fixed at creation, enforced by Docker outside the VM | Docker ID + personal access token with Cloud Sandboxes access (+ optional org UUID, image, size) |
 | **Daytona** | Container sandbox | **Static** — one domain allowlist fixed at creation | API key (+ optional image / region) |
 | **Locci Box** | microVM (microsandbox / libkrun) | **None** — open internet, host networks blocked; **relay-only**, so no RPC key enters the box | API key |
 | **Locci Box (self-hosted)** | microVM on your KVM host | **None** (as above) | Locci URL + API key |
@@ -55,6 +56,30 @@ knows Locci's API; everything else uses the `SandboxProvider` contract.
   with `/dev/kvm` and connect it as **Locci Box (self-hosted)**. Same adapter, same pool,
   your hardware. It's the natural failover for Locci Cloud.
 - **Limits** (Locci defaults): exec ≤ 600 s (setup and test fit), file writes ≤ 5 MiB.
+
+## Docker Sandboxes
+
+[Docker Sandboxes](https://docs.docker.com/ai/sandboxes-api/) runs each sandbox in its own
+microVM on Docker-managed infrastructure. ChainRivals drives it with Docker's official SDK
+(`@docker/sandboxes`).
+
+- **Setup.** Your Docker account needs Cloud Sandboxes access (pay-as-you-go compute). Create a
+  personal access token (Account settings → Personal access tokens) with **Allow Cloud
+  Sandboxes access**, then connect **Docker Sandboxes** in Connectors with your Docker ID and
+  the token, and grant it to WatchTower and/or Investigator. Or set `DOCKER_SANDBOXES_USERNAME`
+  and `DOCKER_SANDBOXES_TOKEN`. `DOCKER_SANDBOXES_ORG` (an organization UUID) creates sandboxes
+  in that Docker organization.
+- **Runs.** Each run gets a fresh sandbox (size `small`, 2 vCPUs / 4 GiB by default; set
+  `micro`…`xl`), deleted when the run ends, with the run's timeout as Docker's lifetime
+  backstop. The default image is `buildpack-deps:bookworm-curl` (Debian with curl, tar and CA
+  certificates), so the Foundry setup needs no package manager. Set an image with Foundry
+  pre-installed, or a prepared image resource (`images/<uid>`), to skip the download.
+- **Egress.** The sandbox's network policy is set at creation: deny-all, plus `host:443` allow
+  rules for the toolchain hosts and the RPC relay. Docker enforces it outside the VM, so it is
+  reported as **static** egress and may run confidential (Investigator) material. The RPC relay
+  must be on a public HTTPS URL (`APP_URL` or `SANDBOX_RELAY_BASE_URL`).
+- **Check.** "Test sandbox" in Connectors lists your sandboxes with the token; a rejected token
+  says which permission is missing.
 
 ## Dock (experimental)
 
@@ -100,7 +125,7 @@ the result and evidence (`isolation.dataClass`, `isolation.dataClassReason`):
 | Class | When | Where it may run |
 | --- | --- | --- |
 | **public** | Built-in templates against public on-chain data (deployed bytecode, verified source, transaction replays) | Any provider. Providers without egress control get the read-only RPC relay only |
-| **confidential** | Custom harness source; Investigator runs; runs marked "isn't public" in Security Lab (`dataClass: "confidential"`); everything when `SANDBOX_DATA_CLASS_DEFAULT=confidential` | Only sandboxes that block or limit outbound traffic: E2B, Vercel Sandbox, Daytona, or a ChainRivals Runner with `RUNNER_EGRESS_MODE=iptables` |
+| **confidential** | Custom harness source; Investigator runs; runs marked "isn't public" in Security Lab (`dataClass: "confidential"`); everything when `SANDBOX_DATA_CLASS_DEFAULT=confidential` | Only sandboxes that block or limit outbound traffic: E2B, Vercel Sandbox, Daytona, Docker Sandboxes, or a ChainRivals Runner with `RUNNER_EGRESS_MODE=iptables` |
 
 Why: unpublished contract code is the most valuable thing in a sandbox. Leaked, an unfixed
 bug can be exploited before launch. And the code under test can steer an AI-written PoC
