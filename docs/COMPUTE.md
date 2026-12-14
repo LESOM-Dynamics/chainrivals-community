@@ -177,13 +177,17 @@ arm64/x64, Linux x64/arm64) that embed the runner, the VM setup script and the t
 
 ```sh
 cd compute-agent && bun install && bun test && bun scripts/build.ts   # → dist/
-git tag agent-v0.1.0 && git push origin agent-v0.1.0                  # CI publishes a release
+git tag agent-v0.1.0 && git push origin agent-v0.1.0                  # in the public repo: CI publishes a release
 ```
+
+The agent is open source and identical in every edition, so it is released once, from the public
+repository ([Isomkevin/chainrivals-community](https://github.com/Isomkevin/chainrivals-community/releases)).
+Community installs and ChainRivals Cloud both download it from there.
 
 `.github/workflows/compute-agent.yml` builds every target, publishes the release with
 `SHA256SUMS`, and pushes the runner image to GHCR. The Compute page links
-`COMPUTE_AGENT_DOWNLOAD_BASE` (default: this repository's latest release), which must be publicly
-downloadable. For broad distribution, sign the binaries (Windows Authenticode, Apple Developer ID
+`COMPUTE_AGENT_DOWNLOAD_BASE` (default: the public repository's latest release), which must be
+publicly downloadable. For broad distribution, sign the binaries (Windows Authenticode, Apple Developer ID
 + notarization) so SmartScreen and Gatekeeper don't warn.
 
 ## Code map

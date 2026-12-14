@@ -281,7 +281,7 @@ Users pair their own computers and servers in **Compute** (`/compute`); nothing 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `COMPUTE_AGENT_DOWNLOAD_BASE` | GitHub releases of this repo | Where the Compute page and the install scripts download `chainrivals-agent` (must be public) |
+| `COMPUTE_AGENT_DOWNLOAD_BASE` | Latest release of `Isomkevin/chainrivals-community` | Where the Compute page and the install scripts download `chainrivals-agent` (must be public) |
 | `COMPUTE_SESSION_START_TIMEOUT_MS` | `120000` | How long a sandbox waits for a paired machine to start it |
 | `CHAINRIVALS_ADMIN_EMAILS` | unset | Platform admins. On a self-hosted install they may link it to ChainRivals Cloud (Compute → ChainRivals Cloud). |
 | `CHAINRIVALS_CLOUD_URL` | `NEXT_PUBLIC_CHAINRIVALS_CLOUD_URL` | Self-hosted: the ChainRivals Cloud address to link to |
