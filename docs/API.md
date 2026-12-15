@@ -124,7 +124,9 @@ Plans and limits: [PRICING.md](PRICING.md). Suspended accounts get `403` with `c
 | `POST` | `/api/monitors` | Monitor a contract. Body `{ chain, address, label? }`; `429 usage_limit` over the plan limit |
 | `DELETE` | `/api/monitors/[id]` | Stop monitoring a contract |
 
-The scheduled job matches Threat Monitor alerts to monitored addresses and notifies the owner's own connector channels.
+| `GET` / `POST` | `/api/monitors/stream` | Real-time monitor worker endpoint (`Authorization: Bearer $MONITOR_STREAM_SECRET`, else `CRON_SECRET`). `GET`: chains, WebSocket/HTTP RPC and log filters to subscribe to, and where each chain's scan reached. `POST { chain, logs, toBlock? }`: raw logs; alerts recorded once and owners notified |
+
+The scheduled job matches Threat Monitor alerts to monitored addresses, reads the contracts' own on-chain events since the last run (polling fallback), and notifies the owner's own connector channels. See [MONITORING.md](MONITORING.md).
 
 ---
 

@@ -53,6 +53,7 @@ Everything in one place. Start at the top of your column.
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Run WatchTower on your own infrastructure (Docker) |
 | [runner/README.md](../runner/README.md) | Deploy the sandbox runner (Railway / Docker) |
 | [PRICING.md](PRICING.md) | Plans, limits and Stripe prices |
+| [MONITORING.md](MONITORING.md) | Monitored contracts: on-chain rules, polling, the real-time stream worker |
 | [TELEMETRY.md](TELEMETRY.md) | Anonymous install heartbeat: what is sent, how to turn it off |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptom → fix |
 | [TESTING.md](TESTING.md) | Vitest, smoke, known-good addresses |

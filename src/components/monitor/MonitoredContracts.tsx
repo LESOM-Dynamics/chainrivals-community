@@ -23,6 +23,8 @@ interface Monitor {
   address: string;
   label: string | null;
   last_alert_at: string | null;
+  stream_seen_at?: string | null;
+  last_block?: number | null;
   alerts: MonitorAlert[];
 }
 
@@ -148,6 +150,11 @@ export function MonitoredContracts() {
                   <div className="truncate font-mono text-[10px] text-muted-foreground">
                     {CHAINS.find((c) => c.id === m.chain)?.name || m.chain} · {m.address}
                     {m.last_alert_at ? ` · last alert ${agoStr(m.last_alert_at)}` : " · no alerts"}
+                    {m.stream_seen_at && Date.now() - new Date(m.stream_seen_at).getTime() < 3 * 60_000
+                      ? " · live stream"
+                      : m.last_block != null
+                        ? ` · chain events read to block ${Number(m.last_block).toLocaleString()}`
+                        : ""}
                   </div>
                 </div>
                 <button

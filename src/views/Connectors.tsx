@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   CreditCard, Shield, Radio, Key, Search, Globe, MessageSquare, Users, MessageCircle,
   Bell, Kanban, Ticket, BookOpen, Bug, Activity, LineChart, Github, Code, Package, Gauge,
-  Database, Plug, CheckCircle2, AlertTriangle, X, Copy, Box, Cpu, Server, TrainFront, Container,
+  Database, Plug, CheckCircle2, AlertTriangle, X, Copy, Box, Cpu, Server, TrainFront, Container, Stamp,
 } from "lucide-react";
 import { authFetch } from "@/lib/authFetch";
 import { useToast } from "@/contexts/ToastContext";
@@ -57,6 +57,7 @@ const CATEGORIES = [
   { id: "observability", label: "Observability" },
   { id: "developer", label: "Developer Tools" },
   { id: "incident_management", label: "Incident Management" },
+  { id: "evidence", label: "Evidence & Notarisation" },
 ];
 
 const INBOUND_WEBHOOK_CAPABILITIES = new Set(["observe.ingest", "repo.events"]);
@@ -74,7 +75,7 @@ const MODULE_LABELS: Record<string, string> = {
 const ICONS: Record<string, typeof Plug> = {
   CreditCard, Shield, Radio, Key, Search, Globe, MessageSquare, Users, MessageCircle,
   Bell, Kanban, Ticket, BookOpen, Bug, Activity, LineChart, Github, Code, Package, Gauge,
-  Database, Plug, Box, Cpu, Server, TrainFront, Container,
+  Database, Plug, Box, Cpu, Server, TrainFront, Container, Stamp,
 };
 
 function Icon({ name }: { name: string }) {

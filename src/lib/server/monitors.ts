@@ -22,6 +22,8 @@ export interface MonitorRow {
   label: string | null;
   last_alert_at: string | null;
   created_at: string;
+  last_block?: number | null;
+  stream_seen_at?: string | null;
 }
 
 const ADDRESS_RE = /^[A-Za-z0-9:_.\-]{3,128}$/;
@@ -39,11 +41,15 @@ export function validateMonitorInput(body: unknown): { chain: string; address: s
 export async function listMonitors(userId: string): Promise<Array<MonitorRow & { alerts: any[] }>> {
   const admin = getSupabaseAdmin();
   if (!admin) return [];
-  const { data, error } = await admin
+  let { data, error }: { data: any[] | null; error: { message: string } | null } = await admin
     .from("monitored_contracts")
-    .select("id, user_id, chain, address, label, last_alert_at, created_at")
+    .select("id, user_id, chain, address, label, last_alert_at, created_at, last_block, stream_seen_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
+  if (error && /last_block|stream_seen_at/.test(error.message)) {
+    // Database not migrated to 20261216010000 yet.
+    ({ data, error } = await admin.from("monitored_contracts").select("id, user_id, chain, address, label, last_alert_at, created_at").eq("user_id", userId).order("created_at", { ascending: false }));
+  }
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as MonitorRow[];
   if (rows.length === 0) return [];
@@ -131,12 +137,12 @@ export async function sweepMonitors(): Promise<{ monitors: number; alerts: numbe
     matched++;
     const monitor = (monitors as MonitorRow[]).find((m) => m.id === monitorId)!;
     await admin.from("monitored_contracts").update({ last_alert_at: new Date().toISOString() }).eq("id", monitorId);
-    notified += await notifyOwner(monitor, alert);
+    notified += await notifyMonitorOwner(monitor, alert);
   }
   return { monitors: monitors.length, alerts: intel.alerts.length, matched, notified };
 }
 
-async function notifyOwner(monitor: MonitorRow, alert: ThreatAlert): Promise<number> {
+export async function notifyMonitorOwner(monitor: MonitorRow, alert: ThreatAlert): Promise<number> {
   try {
     const orgId = await ensurePersonalOrg(monitor.user_id);
     if (!orgId) return 0;

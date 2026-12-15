@@ -100,6 +100,9 @@ export async function buildCatalog(orgId?: string | null): Promise<CatalogEntry[
     if (manifest.id === "tavily" && !installation) {
       usingEnvFallback = Boolean(process.env.TAVILY_API_KEY);
     }
+    if (manifest.id === "keystone" && !installation) {
+      usingEnvFallback = Boolean(process.env.KEYSTONE_URL && process.env.KEYSTONE_API_KEY);
+    }
     if (manifest.category === "sandbox" && !installation) {
       usingEnvFallback = sandboxFromEnv()?.id === manifest.id;
     }

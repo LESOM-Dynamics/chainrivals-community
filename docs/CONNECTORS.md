@@ -37,6 +37,7 @@ Providers: `src/lib/server/connectors/providers/`
 | Cloud / platform | Supabase | Auth, quotas, persistence (env also bootstraps) |
 | Billing | Stripe | Pro checkout / portal (env fallback) |
 | Security intelligence | Forta, generic HTTPS, session BYOK | Threat Monitor feeds |
+| Evidence & notarisation | KeyStone | Investigator anchors evidence-ledger heads and signed report exports (SHA-256 only); receipts appear in reports, exports and /verify |
 | Web research | Exa, Tavily | Threat Monitor web watch (newly reported exploits as unverified alerts), Exploit Intel research, Investigator OSINT on case addresses, agents — all `unverified_web` |
 | Collaboration | Slack, Teams, Discord, PagerDuty, Linear, Jira, Notion | Outbound notify / tickets |
 | Observability | Sentry, Alertmanager, Datadog, GitHub, GitLab | Inbound webhooks |

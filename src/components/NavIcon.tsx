@@ -13,6 +13,7 @@ import {
   Rss,
   Users,
   Cpu,
+  Timer,
   type LucideIcon,
 } from "lucide-react";
 
@@ -31,6 +32,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Rss,
   Users,
   Cpu,
+  Timer,
 };
 
 interface NavIconProps {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { processDeliveryQueue } from "@/lib/server/connectors/capabilities/notify";
 import { sweepMonitors } from "@/lib/server/monitors";
+import { pollMonitorLogs } from "@/lib/server/monitorStream/poll";
 import { maybeSendHeartbeat } from "@/lib/server/telemetry/heartbeat";
 import { syncRemoteJobs } from "@/lib/server/compute/remote";
 
@@ -10,6 +11,8 @@ export const maxDuration = 60;
 /**
  * Scheduled job (Vercel Cron, or host cron for Docker installs):
  * 1. match Threat Monitor alerts against users' monitored contracts and queue notifications,
+ *    and read the contracts' own on-chain events (ownership, upgrades, outflows) since the last run
+ *    — the polling fallback for real-time monitors (see docs/MONITORING.md),
  * 2. deliver queued connector notifications,
  * 3. send the anonymous install heartbeat (self-hosted Community installs; see docs/TELEMETRY.md),
  * 4. on an install linked to ChainRivals Cloud, pull results and findings of its always-on jobs.
@@ -24,8 +27,12 @@ export async function GET(request: Request) {
     console.error("Monitor sweep failed", error);
     return null;
   });
+  const chainEvents = await pollMonitorLogs().catch((error) => {
+    console.error("Monitor log poll failed", error);
+    return null;
+  });
   const result = await processDeliveryQueue(25);
   const heartbeat = await maybeSendHeartbeat("cron").catch(() => "error" as const);
   const cloudJobs = await syncRemoteJobs({ force: true }).catch(() => null);
-  return NextResponse.json({ ...result, monitors, heartbeat, cloudJobs });
+  return NextResponse.json({ ...result, monitors, chainEvents, heartbeat, cloudJobs });
 }

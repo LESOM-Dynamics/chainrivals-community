@@ -7,7 +7,8 @@ export type ConnectorCategory =
   | "developer"
   | "incident_management"
   | "cloud"
-  | "sandbox";
+  | "sandbox"
+  | "evidence";
 
 export type ConnectorAuthKind = "api_key" | "oauth" | "webhook_url" | "session_byok" | "env_fallback";
 export type ConnectorScope = "system" | "org" | "user";
@@ -143,8 +144,41 @@ export interface ConnectorAdapter {
   fetchUrls?(urls: string[], credentials: ConnectorCredentials): Promise<NormalizedResearchHit[]>;
   notify?(payload: NotifyPayload, credentials: ConnectorCredentials, config: Record<string, unknown>): Promise<{ ok: boolean; externalId?: string; error?: string }>;
   createIncident?(payload: IncidentPayload, credentials: ConnectorCredentials, config: Record<string, unknown>): Promise<{ ok: boolean; externalId?: string; url?: string; error?: string }>;
+  /** Notarise a SHA-256 hash (evidence.anchor). Returns the provider's reference and any receipts so far. */
+  anchor?(request: AnchorRequest, credentials: ConnectorCredentials, config: Record<string, unknown>): Promise<AnchorResult>;
+  /** Progress of an earlier anchor (evidence.anchor). */
+  anchorStatus?(externalId: string, credentials: ConnectorCredentials, config: Record<string, unknown>): Promise<AnchorResult>;
+  /** Look a hash up (evidence.verify): was it anchored, where, when. */
+  verifyHash?(sha256: string, credentials: ConnectorCredentials, config: Record<string, unknown>): Promise<AnchorResult | null>;
   verifyWebhook?(rawBody: string, headers: Headers, credentials: ConnectorCredentials): boolean;
   handleInbound?(rawBody: string, headers: Headers, credentials: ConnectorCredentials): Promise<CanonicalEvent[]>;
+}
+
+export interface AnchorRequest {
+  /** Lowercase hex SHA-256 of the thing being notarised. */
+  sha256: string;
+  label: string;
+  /** Free-form context stored with the anchor (no secrets, no personal data). */
+  metadata: Record<string, string | number | boolean | null>;
+  /** Same request twice must not anchor twice. */
+  idempotencyKey: string;
+}
+
+export interface AnchorReceipt {
+  chain: string;
+  network?: string;
+  txHash?: string;
+  explorerUrl?: string;
+  blockTime?: string;
+  status?: string;
+}
+
+export interface AnchorResult {
+  externalId: string | null;
+  status: "submitted" | "pending" | "anchored" | "failed";
+  receipts: AnchorReceipt[];
+  verifyUrl?: string | null;
+  error?: string;
 }
 
 export interface InstallationRow {
@@ -184,6 +218,7 @@ export const CATEGORY_LABELS: Record<ConnectorCategory, string> = {
   incident_management: "Incident Management",
   cloud: "Cloud & Infrastructure",
   sandbox: "Sandboxes & Compute",
+  evidence: "Evidence & Notarisation",
 };
 
 export const MODULE_LABELS: Record<ModuleId, string> = {
