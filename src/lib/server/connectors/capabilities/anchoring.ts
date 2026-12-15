@@ -22,7 +22,13 @@ export function envAnchorProvider(): AnchorProvider | null {
   return {
     providerId: "keystone",
     installationId: "env:keystone",
-    credentials: { base_url: url, api_key: key, ...(process.env.KEYSTONE_TENANT_ID ? { tenant_id: process.env.KEYSTONE_TENANT_ID } : {}) },
+    credentials: {
+      base_url: url,
+      api_key: key,
+      ...(process.env.KEYSTONE_ORG || process.env.KEYSTONE_TENANT_ID ? { org: process.env.KEYSTONE_ORG || process.env.KEYSTONE_TENANT_ID } : {}),
+      ...(process.env.KEYSTONE_ANCHOR_TARGETS ? { anchor_targets: process.env.KEYSTONE_ANCHOR_TARGETS } : {}),
+      ...(process.env.KEYSTONE_WEB_URL ? { web_url: process.env.KEYSTONE_WEB_URL } : {}),
+    },
     config: {},
   };
 }
