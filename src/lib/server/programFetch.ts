@@ -200,8 +200,12 @@ export interface EvmExplorerRequest {
   action: "getsourcecode" | "txlist" | "txlistinternal" | "tokentx";
   address: string;
   chainid?: string | number;
-  /** Newest-first page size for account actions (Etherscan max 10000). */
+  /** Page size for account actions (Etherscan max 10000). */
   offset?: number;
+  /** First block to return for account actions (default 0). */
+  startblock?: number;
+  /** Order for account actions (default newest first). */
+  sort?: "asc" | "desc";
 }
 
 /** Why the explorer could not answer. Shown to users instead of an empty result. */
@@ -279,7 +283,7 @@ function normalizeBlockscoutSource(data: any) {
   };
 }
 
-export async function fetchEvmExplorer({ action, address, chainid, offset }: EvmExplorerRequest): Promise<{ status: number; data: any; issue: ExplorerIssue | null }> {
+export async function fetchEvmExplorer({ action, address, chainid, offset, startblock, sort }: EvmExplorerRequest): Promise<{ status: number; data: any; issue: ExplorerIssue | null }> {
   const chain = String(chainid || "1");
   const blockscout = blockscoutApi(chain);
   const apiKey = process.env.ETHERSCAN_API_KEY?.trim();
@@ -295,11 +299,11 @@ export async function fetchEvmExplorer({ action, address, chainid, offset }: Evm
   });
   for (const [key, value] of Object.entries(blockscout?.params ?? { chainid: chain, apikey: apiKey! })) params.set(key, value);
   if (accountAction) {
-    params.set("startblock", "0");
+    params.set("startblock", String(Math.max(0, Math.floor(startblock ?? 0))));
     // "latest", not a fixed number: chains like Arbitrum are already past block 99,999,999.
     // Blockscout treats a missing endblock as latest.
     if (!blockscout) params.set("endblock", "latest");
-    params.set("sort", "desc");
+    params.set("sort", sort ?? "desc");
     if (offset) {
       params.set("page", "1");
       params.set("offset", String(Math.min(10_000, Math.max(1, Math.floor(offset)))));
