@@ -43,6 +43,19 @@ Providers: `src/lib/server/connectors/providers/`
 | Sandboxes & Compute | ChainRivals Runner (self-hosted / Railway), Vercel Sandbox, E2B, Docker Sandboxes, Daytona, Locci Box | Security Lab Foundry PoCs ([SANDBOXES.md](SANDBOXES.md)) |
 | Coming soon | Listed in registry via `comingSoonAdapters` | UI shows as unavailable |
 
+### Collaboration setup notes
+
+- **Slack** — an incoming webhook URL (`https://hooks.slack.com/services/…`). Messages are escaped and split to Slack's limits.
+- **Microsoft Teams** — Microsoft switched off Office 365 connector webhooks (`…webhook.office.com`) in May 2026. In the channel use **⋯ → Workflows → Send webhook alerts to a channel** and paste that URL; ChainRivals posts Adaptive Cards. An old connector URL is rejected with this explanation.
+- **Discord** — a channel webhook URL. Alerts never ping `@everyone`.
+- **PagerDuty** — an Events API v2 integration (routing) key.
+- **Linear** — a personal API key and the team ID; the health check confirms the team exists.
+- **Jira Cloud** — site URL, account email, API token, project key and optionally the issue type (default `Task`); the health check confirms the project has that issue type.
+- **Notion** — an internal integration token, and the parent page link or ID. Share the page with the integration (⋯ → Connections) or Notion answers "not found".
+- **Stripe** — a secret (`sk_…`) or restricted (`rk_…`) key; the health check reads the price, so it catches a test/live mismatch, an archived price or a one-time price.
+
+Incoming webhooks (Sentry, Alertmanager, Datadog, GitHub, GitLab) only turn real alerts into events: setup pings, resolved/fixed notices and ordinary repository events are ignored, and shared secrets are compared in constant time.
+
 ## APIs
 
 | Method | Path | Purpose |

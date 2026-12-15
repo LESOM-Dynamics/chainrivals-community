@@ -89,7 +89,10 @@ async function tavilyExtract(urls: string[], apiKey: string): Promise<Normalized
     body: JSON.stringify({ urls: urls.slice(0, 5) }),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new Error(`Tavily extract HTTP ${response.status}`);
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err?.detail?.error || `Tavily extract HTTP ${response.status}`);
+  }
   const data = await response.json();
   const now = new Date().toISOString();
   return (data.results || []).map((item: any): NormalizedResearchHit => ({

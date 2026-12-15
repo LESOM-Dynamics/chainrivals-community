@@ -92,7 +92,10 @@ async function etherscanProxy(body: Record<string, string>) {
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data?.error) throw new Error(data?.error ?? "Explorer request failed");
+  if (!response.ok || data?.error) {
+    const message = data?.error ?? "Explorer request failed";
+    throw new Error(data?.hint ? `${message} ${data.hint}` : message);
+  }
   return data;
 }
 

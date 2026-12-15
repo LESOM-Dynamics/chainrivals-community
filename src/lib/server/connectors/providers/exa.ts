@@ -85,7 +85,10 @@ async function exaContents(urls: string[], apiKey: string): Promise<NormalizedRe
     body: JSON.stringify({ urls: urls.slice(0, 5), text: { maxCharacters: 2000 }, highlights: true }),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new Error(`Exa contents HTTP ${response.status}`);
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(`${err?.error || `Exa contents HTTP ${response.status}`}${err?.tag ? ` (${err.tag})` : ""}`);
+  }
   const data = await response.json();
   const now = new Date().toISOString();
   return (data.results || []).map((item: any): NormalizedResearchHit => normalizeHit("exa", item, now));

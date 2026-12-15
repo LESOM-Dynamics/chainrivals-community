@@ -77,6 +77,8 @@ One Etherscan key covers every EVM chain in the app, because the scanner uses Et
 
 The free plan does not cover every chain. If scans on one chain (for example BNB Chain or Base) return a plan or access error while Ethereum works, that chain needs a paid Etherscan plan.
 
+If the key is missing, wrong (a Polygonscan or Arbiscan key does not work with the V2 API), rate-limited or not allowed on a chain, the app now says so with the explorer's own message and a hint, instead of showing an empty result. `EXPLORER_TIMEOUT_MS` (default `20000`) sets how long to wait for the explorer before reporting a timeout.
+
 ### 1b. Blockscout (Arc mainnet and Arc Testnet)
 
 Arc (Circle's L1, chain IDs `5042` and `5042002`) is not served by the free Etherscan key: Etherscan has no Arc Testnet and serves Arc mainnet only on paid plans. Both Arc explorers run Blockscout, so the app uses Blockscout's API for them instead.
@@ -335,6 +337,7 @@ Every variable in [`.env.example`](../.env.example), in the same order. *Public*
 | `OPENROUTER_MODEL` | server | [AI providers](#7-optional-integrations) |
 | `APP_URL` | server | [App URL](#6-app-url) |
 | `ETHERSCAN_API_KEY` | server secret | [EVM source](#1-etherscan-evm-verified-source) |
+| `EXPLORER_TIMEOUT_MS` | server | [EVM source](#1-etherscan-evm-verified-source) |
 | `BLOCKSCOUT_API_KEY` | server secret | [Arc / Blockscout](#1b-blockscout-arc-mainnet-and-arc-testnet) |
 | `SUI_MAINNET_RPC_URL` | server | [Sui RPC](#4-sui-rpc-required-for-sui-scans) |
 | `SUI_TESTNET_RPC_URL` | server | [Sui RPC](#4-sui-rpc-required-for-sui-scans) |

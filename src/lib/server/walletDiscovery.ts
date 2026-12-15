@@ -379,19 +379,20 @@ async function discoverEvmChain(
 ): Promise<{ contracts: RelatedProgram[]; coverage: ChainDiscoveryCoverage; limitations: string[] }> {
   const chain = ALL_CHAINS.find((c) => c.id === chainId);
   const limitations: string[] = [];
-  const { status, data } = await fetchEvmExplorer({ action: "txlist", address: wallet, chainid: chainId });
+  const { status, data, issue } = await fetchEvmExplorer({ action: "txlist", address: wallet, chainid: chainId });
 
-  if (status === 503) {
+  if (issue && (issue.code === "not_configured" || issue.code === "invalid_key" || issue.code === "chain_unsupported")) {
+    const note = issue.hint ? `${issue.message} ${issue.hint}` : issue.message;
     return {
       contracts: [],
       coverage: {
         chainId,
         chainName: chain?.name ?? chainId,
         status: "unavailable",
-        note: data?.error || "Etherscan is not configured.",
+        note,
         contractCount: 0,
       },
-      limitations: [data?.error || "Etherscan API key missing; EVM discovery unavailable."],
+      limitations: [`${chain?.short ?? chainId}: ${note}`],
     };
   }
 

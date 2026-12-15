@@ -15,7 +15,14 @@ export async function POST(request: Request) {
     if (!ALLOWED_EVM_ACTIONS.has(body?.action) || typeof body?.address !== "string") {
       return NextResponse.json({ error: "Unsupported explorer request." }, { status: 400 });
     }
-    const { status, data } = await fetchEvmExplorer(body);
+    const { status, data, issue } = await fetchEvmExplorer({ action: body.action, address: body.address, chainid: body.chainid });
+    if (issue) {
+      // Etherscan reports bad keys, rate limits and unsupported chains as HTTP 200; surface them as errors.
+      return NextResponse.json(
+        { ...(data && typeof data === "object" ? data : {}), error: issue.message, code: issue.code, hint: issue.hint },
+        { status: status === 200 ? 502 : status },
+      );
+    }
     return NextResponse.json(data, { status });
   } catch (error) {
     console.error("Explorer route error", error);

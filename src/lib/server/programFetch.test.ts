@@ -298,3 +298,58 @@ describe("EVM explorer routing for Arc", () => {
     }
   });
 });
+
+describe("explorer problems are reported, not swallowed", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  const respond = (body: unknown, status = 200) => vi.fn(async (_url: string) => new Response(typeof body === "string" ? body : JSON.stringify(body), { status }));
+
+  it("classifies Etherscan's HTTP-200 failures", async () => {
+    const { explorerIssue } = await import("./programFetch");
+    expect(explorerIssue(200, { status: "0", message: "NOTOK", result: "Invalid API Key (#err2)|1" })?.code).toBe("invalid_key");
+    expect(explorerIssue(200, { status: "0", message: "NOTOK", result: "Max calls per sec rate limit reached (5/sec)" })?.code).toBe("rate_limited");
+    expect(explorerIssue(200, { status: "0", message: "NOTOK", result: "Free API access is not supported for this chain. Please upgrade your api plan for full chain coverage." })?.code).toBe("chain_unsupported");
+    expect(explorerIssue(200, { status: "0", message: "No transactions found", result: [] })).toBeNull();
+    expect(explorerIssue(200, { status: "1", message: "OK", result: [] })).toBeNull();
+    expect(explorerIssue(503, { error: "Explorer is not configured. Add ETHERSCAN_API_KEY to .env.local." })?.code).toBe("not_configured");
+    expect(explorerIssue(502, { error: "Bad gateway" })?.code).toBe("upstream");
+  });
+
+  it("asks for transfers up to the latest block (Arbitrum is past block 99,999,999) and sizes pages", async () => {
+    vi.stubEnv("ETHERSCAN_API_KEY", "k");
+    const fetchMock = respond({ status: "1", message: "OK", result: [] });
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await fetchEvmExplorer({ action: "txlist", address: "0x3600000000000000000000000000000000000000", chainid: "42161", offset: 50 });
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("endblock")).toBe("latest");
+    expect(url.searchParams.get("offset")).toBe("50");
+    expect(url.searchParams.get("sort")).toBe("desc");
+    expect(r.issue).toBeNull();
+  });
+
+  it("returns an issue for a bad key, a non-JSON answer, a missing key and a network failure", async () => {
+    vi.stubEnv("ETHERSCAN_API_KEY", "bad");
+    vi.stubGlobal("fetch", respond({ status: "0", message: "NOTOK", result: "Invalid API Key (#err2)|1" }));
+    let r = await fetchEvmExplorer({ action: "txlist", address: "0x3600000000000000000000000000000000000000", chainid: "1" });
+    expect(r.issue).toMatchObject({ code: "invalid_key" });
+    expect(r.issue?.hint).toMatch(/etherscan\.io key/);
+
+    vi.stubGlobal("fetch", respond("<html>502 Bad Gateway</html>", 502));
+    r = await fetchEvmExplorer({ action: "txlist", address: "0x3600000000000000000000000000000000000000", chainid: "1" });
+    expect(r.issue?.code).toBe("upstream");
+    expect(r.issue?.message).toMatch(/non-JSON/);
+
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
+    r = await fetchEvmExplorer({ action: "txlist", address: "0x3600000000000000000000000000000000000000", chainid: "1" });
+    expect(r.issue?.code).toBe("upstream");
+    expect(r.issue?.message).toMatch(/unreachable/);
+
+    vi.stubEnv("ETHERSCAN_API_KEY", "");
+    vi.stubEnv("BLOCKSCOUT_API_KEY", "");
+    r = await fetchEvmExplorer({ action: "txlist", address: "0x3600000000000000000000000000000000000000", chainid: "1" });
+    expect(r.status).toBe(503);
+    expect(r.issue?.code).toBe("not_configured");
+  });
+});

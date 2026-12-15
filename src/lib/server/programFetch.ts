@@ -200,6 +200,49 @@ export interface EvmExplorerRequest {
   action: "getsourcecode" | "txlist" | "txlistinternal" | "tokentx";
   address: string;
   chainid?: string | number;
+  /** Newest-first page size for account actions (Etherscan max 10000). */
+  offset?: number;
+}
+
+/** Why the explorer could not answer. Shown to users instead of an empty result. */
+export interface ExplorerIssue {
+  code: "not_configured" | "invalid_key" | "rate_limited" | "chain_unsupported" | "timeout" | "upstream";
+  message: string;
+  hint?: string;
+}
+
+const NOT_CONFIGURED = "Explorer is not configured. Add ETHERSCAN_API_KEY to .env.local.";
+
+/**
+ * Etherscan answers most failures with HTTP 200, status "0" and the reason in `result`
+ * (invalid key, rate limit, chain not on your plan). "No transactions found" is not a failure.
+ */
+export function explorerIssue(status: number, data: any): ExplorerIssue | null {
+  const text = String(
+    (typeof data?.error === "string" && data.error) ||
+      (typeof data?.result === "string" && data.result) ||
+      (data?.status === "0" && data?.message) ||
+      "",
+  );
+  if (status === 503 && /not configured/i.test(text)) {
+    return { code: "not_configured", message: text || NOT_CONFIGURED, hint: "Set ETHERSCAN_API_KEY (one Etherscan key covers every supported EVM chain)." };
+  }
+  if (status === 504 || /timed out|timeout|aborted/i.test(text)) {
+    return { code: "timeout", message: text || "The block explorer did not answer in time.", hint: "Retry in a minute." };
+  }
+  if (status === 200 && (data?.status !== "0" || /no (transactions|records|internal transactions|token transfers) found/i.test(text) || Array.isArray(data?.result))) {
+    return null;
+  }
+  if (/invalid api.?key|missing\/invalid api key|api key.*(invalid|missing)/i.test(text)) {
+    return { code: "invalid_key", message: text, hint: "Check ETHERSCAN_API_KEY. It must be an etherscan.io key; Polygonscan, Arbiscan and other per-chain keys do not work with the v2 API." };
+  }
+  if (/rate limit|max calls|limit reached|too many requests/i.test(text) || status === 429) {
+    return { code: "rate_limited", message: text || "Explorer rate limit reached.", hint: "Lower INVESTIGATOR_EXPLORER_RPS or upgrade the Etherscan plan." };
+  }
+  if (/not supported|unsupported chainid|upgrade|chainid parameter|api pro/i.test(text)) {
+    return { code: "chain_unsupported", message: text, hint: "This chain is not available on your Etherscan plan." };
+  }
+  return { code: "upstream", message: text || `Explorer returned HTTP ${status}.` };
 }
 
 // Arc chains go through Blockscout's Etherscan-compatible API: Etherscan V2 lacks Arc Testnet and
@@ -236,27 +279,98 @@ function normalizeBlockscoutSource(data: any) {
   };
 }
 
-export async function fetchEvmExplorer({ action, address, chainid }: EvmExplorerRequest) {
+export async function fetchEvmExplorer({ action, address, chainid, offset }: EvmExplorerRequest): Promise<{ status: number; data: any; issue: ExplorerIssue | null }> {
   const chain = String(chainid || "1");
   const blockscout = blockscoutApi(chain);
-  const apiKey = process.env.ETHERSCAN_API_KEY;
-  if (!blockscout && !apiKey) return { status: 503, data: { error: "Explorer is not configured. Add ETHERSCAN_API_KEY to .env.local." } };
+  const apiKey = process.env.ETHERSCAN_API_KEY?.trim();
+  if (!blockscout && !apiKey) {
+    const data = { error: NOT_CONFIGURED };
+    return { status: 503, data, issue: explorerIssue(503, data) };
+  }
   const accountAction = action === "txlist" || action === "txlistinternal" || action === "tokentx";
   const params = new URLSearchParams({
     module: accountAction ? "account" : "contract",
     action,
     address,
   });
-  for (const [key, value] of Object.entries(blockscout?.params ?? { chainid: chain, apikey: apiKey })) params.set(key, value);
+  for (const [key, value] of Object.entries(blockscout?.params ?? { chainid: chain, apikey: apiKey! })) params.set(key, value);
   if (accountAction) {
     params.set("startblock", "0");
-    params.set("endblock", "99999999");
+    // "latest", not a fixed number: chains like Arbitrum are already past block 99,999,999.
+    // Blockscout treats a missing endblock as latest.
+    if (!blockscout) params.set("endblock", "latest");
     params.set("sort", "desc");
+    if (offset) {
+      params.set("page", "1");
+      params.set("offset", String(Math.min(10_000, Math.max(1, Math.floor(offset)))));
+    }
   }
-  const upstream = await fetch(`${blockscout?.base ?? "https://api.etherscan.io/v2/api"}?${params.toString()}`, { cache: "no-store" });
-  const data = await upstream.json();
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${blockscout?.base ?? "https://api.etherscan.io/v2/api"}?${params.toString()}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(Number(process.env.EXPLORER_TIMEOUT_MS || 20_000)),
+    });
+  } catch (error) {
+    const timedOut = (error as Error)?.name === "TimeoutError" || (error as Error)?.name === "AbortError";
+    const data = { error: timedOut ? "The block explorer did not answer in time." : `Block explorer unreachable: ${(error as Error)?.message || "network error"}` };
+    const status = timedOut ? 504 : 502;
+    return { status, data, issue: explorerIssue(status, data) };
+  }
+  let data: any;
+  try {
+    data = await upstream.json();
+  } catch {
+    data = { error: `Block explorer returned a non-JSON response (HTTP ${upstream.status}).` };
+  }
+  const status = upstream.ok ? 200 : upstream.status;
   return {
-    status: upstream.ok ? 200 : upstream.status,
+    status,
     data: blockscout && action === "getsourcecode" ? normalizeBlockscoutSource(data) : data,
+    issue: explorerIssue(status, data),
   };
+}
+
+export interface EvmLog {
+  address: string;
+  topics: string[];
+  data: string;
+  logIndex?: string;
+}
+
+/**
+ * A transaction's receipt logs through the explorer's JSON-RPC proxy (Etherscan v2), used to read
+ * bridge deposit records. Server-only: not exposed through /api/explorer.
+ */
+export async function fetchEvmTxReceipt(chainid: string | number, txHash: string): Promise<{ logs: EvmLog[] | null; blockNumber?: number; issue: ExplorerIssue | null }> {
+  const chain = String(chainid || "1");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return { logs: null, issue: { code: "upstream", message: "Not a transaction hash." } };
+  const apiKey = process.env.ETHERSCAN_API_KEY?.trim();
+  if (!apiKey) {
+    const data = { error: NOT_CONFIGURED };
+    return { logs: null, issue: explorerIssue(503, data) };
+  }
+  const params = new URLSearchParams({ chainid: chain, module: "proxy", action: "eth_getTransactionReceipt", txhash: txHash, apikey: apiKey });
+  try {
+    const res = await fetch(`https://api.etherscan.io/v2/api?${params.toString()}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(Number(process.env.EXPLORER_TIMEOUT_MS || 20_000)),
+    });
+    const text = await res.text();
+    let data: any;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return { logs: null, issue: { code: "upstream", message: `Block explorer returned a non-JSON response (HTTP ${res.status}).` } };
+    }
+    const receipt = data?.result;
+    if (receipt && typeof receipt === "object" && Array.isArray(receipt.logs)) {
+      return { logs: receipt.logs as EvmLog[], blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : undefined, issue: null };
+    }
+    const message = data?.error?.message || (typeof receipt === "string" ? receipt : data?.message) || "Receipt not available.";
+    return { logs: null, issue: explorerIssue(res.ok ? 200 : res.status, { status: "0", result: message }) ?? { code: "upstream", message } };
+  } catch (error) {
+    const timedOut = (error as Error)?.name === "TimeoutError" || (error as Error)?.name === "AbortError";
+    return { logs: null, issue: { code: timedOut ? "timeout" : "upstream", message: timedOut ? "The block explorer did not answer in time." : `Block explorer unreachable: ${(error as Error)?.message}` } };
+  }
 }

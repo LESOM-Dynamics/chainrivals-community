@@ -25,6 +25,13 @@ function asEvents(source: string, items: any[]): CanonicalEvent[] {
   });
 }
 
+/** Constant-time string comparison for shared secrets. */
+export function secretEquals(given: string | null | undefined, expected: string): boolean {
+  const a = Buffer.from(String(given ?? ""));
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 function mapSeverity(value: unknown): CanonicalEvent["severity"] {
   const v = String(value || "info").toLowerCase();
   if (v.includes("crit") || v === "fatal" || v === "firing") return "critical";
@@ -69,12 +76,43 @@ export const sentryAdapter: ConnectorAdapter = {
       return false;
     }
   },
-  async handleInbound(rawBody) {
+  async handleInbound(rawBody, headers) {
+    const resource = headers.get("sentry-hook-resource");
+    // Installation and verification pings are not alerts.
+    if (resource === "installation" || resource === "verify_installation") return [];
     const payload = JSON.parse(rawBody);
     const data = payload.data || payload;
-    return asEvents("Sentry", [data.issue || data.event || data]);
+    if (data.metric_alert) {
+      const m = data.metric_alert;
+      return asEvents("Sentry", [{ id: m.id, title: data.description_title || m.title || "Sentry metric alert", message: data.description_text || m.alert_rule?.name, level: payload.action === "critical" ? "critical" : payload.action === "warning" ? "warning" : "info", timestamp: m.date_detected }]);
+    }
+    const item = data.issue || data.event || data;
+    return asEvents("Sentry", [{ ...item, message: item.message || item.culprit || item.metadata?.value || item.title }]);
   },
 };
+
+/**
+ * Alertmanager webhook (version 4): severity lives in labels.severity, the name in labels.alertname,
+ * text in annotations. A resolved alert is informational and gets its own id so it never reopens the
+ * firing one.
+ */
+export function alertmanagerItems(payload: any) {
+  const alerts: any[] = Array.isArray(payload?.alerts) ? payload.alerts : [payload];
+  return alerts.map((a) => {
+    const labels = { ...(payload?.commonLabels || {}), ...(a.labels || {}) };
+    const annotations = { ...(payload?.commonAnnotations || {}), ...(a.annotations || {}) };
+    const resolved = (a.status || payload?.status) === "resolved";
+    return {
+      id: `${a.fingerprint || labels.alertname || "alert"}:${a.startsAt || ""}:${resolved ? "resolved" : "firing"}`,
+      title: `${resolved ? "Resolved: " : ""}${labels.alertname || annotations.summary || "Alertmanager alert"}`,
+      message: annotations.description || annotations.summary || annotations.message || JSON.stringify(labels).slice(0, 500),
+      severity: resolved ? "info" : labels.severity || labels.priority || "medium",
+      service: labels.service || labels.job,
+      timestamp: resolved ? a.endsAt || a.startsAt : a.startsAt,
+      generatorURL: a.generatorURL,
+    };
+  });
+}
 
 export const alertmanagerAdapter: ConnectorAdapter = {
   manifest: {
@@ -101,13 +139,11 @@ export const alertmanagerAdapter: ConnectorAdapter = {
   },
   verifyWebhook(_raw, headers, credentials) {
     if (!credentials.bearer_token) return true;
-    const auth = headers.get("authorization") || "";
-    return auth === `Bearer ${credentials.bearer_token}`;
+    return secretEquals(headers.get("authorization"), `Bearer ${credentials.bearer_token}`);
   },
   async handleInbound(rawBody) {
     const payload = JSON.parse(rawBody);
-    const alerts = Array.isArray(payload.alerts) ? payload.alerts : [payload];
-    return asEvents("Alertmanager", alerts);
+    return asEvents("Alertmanager", alertmanagerItems(payload));
   },
 };
 
@@ -136,13 +172,55 @@ export const datadogAdapter: ConnectorAdapter = {
   },
   verifyWebhook(_raw, headers, credentials) {
     if (!credentials.webhook_secret) return true;
-    return headers.get("x-datadog-signature") === credentials.webhook_secret || headers.get("authorization") === credentials.webhook_secret;
+    const secret = credentials.webhook_secret;
+    return (
+      secretEquals(headers.get("x-datadog-signature"), secret) ||
+      secretEquals(headers.get("authorization"), secret) ||
+      secretEquals(headers.get("authorization"), `Bearer ${secret}`)
+    );
   },
   async handleInbound(rawBody) {
-    const payload = JSON.parse(rawBody);
-    return asEvents("Datadog", [payload]);
+    const p = JSON.parse(rawBody);
+    // Datadog's default webhook body: id, title, body, alert_type (error|warning|info|success), date, …
+    const type = String(p.alert_type || p.alert_transition || p.priority || "").toLowerCase();
+    const severity = /recovered|success/.test(type) ? "info" : type === "error" || type === "triggered" || type === "p1" ? "high" : type === "warning" || type === "p2" ? "medium" : p.severity || p.level || "info";
+    return asEvents("Datadog", [{ ...p, id: p.id || p.event_id || p.alert_id, message: p.body || p.message || p.text, severity, timestamp: p.date ? (Number(p.date) > 1e12 ? new Date(Number(p.date)).toISOString() : new Date(Number(p.date) * 1000).toISOString()) : p.last_updated }]);
   },
 };
+
+const GITHUB_SECURITY_EVENTS: Record<string, string> = {
+  dependabot_alert: "GitHub Dependabot",
+  code_scanning_alert: "GitHub code scanning",
+  secret_scanning_alert: "GitHub secret scanning",
+  repository_vulnerability_alert: "GitHub Dependabot",
+  security_advisory: "GitHub advisory",
+};
+
+/** Only security events become alerts; pings and ordinary repository events are ignored. */
+export function githubItems(event: string, payload: any): CanonicalEvent[] {
+  const source = GITHUB_SECURITY_EVENTS[event];
+  if (!source) return [];
+  if (["dismissed", "fixed", "resolved", "closed_by_user", "auto_dismissed"].includes(String(payload?.action))) return [];
+  const a = payload.alert || payload.security_advisory || payload;
+  const sev = a.security_advisory?.severity || a.security_vulnerability?.severity || a.rule?.security_severity_level || a.rule?.severity || a.severity || (event === "secret_scanning_alert" ? "high" : "medium");
+  const title =
+    a.security_advisory?.summary ||
+    a.rule?.description ||
+    (event === "secret_scanning_alert" ? `Exposed secret: ${a.secret_type_display_name || a.secret_type || "secret"}` : null) ||
+    a.summary ||
+    `${source} alert`;
+  const repo = payload.repository?.full_name;
+  return asEvents(source, [
+    {
+      id: `${repo || "repo"}#${event}#${a.number ?? a.ghsa_id ?? a.id ?? ""}`,
+      title,
+      message: [a.html_url, a.dependency?.package?.name && `Package: ${a.dependency.package.name}`, a.most_recent_instance?.location?.path && `File: ${a.most_recent_instance.location.path}`, a.security_advisory?.description?.slice(0, 400)].filter(Boolean).join("\n") || title,
+      severity: sev,
+      repo,
+      timestamp: a.updated_at || a.created_at,
+    },
+  ]);
+}
 
 export const githubAdapter: ConnectorAdapter = {
   manifest: {
@@ -197,15 +275,9 @@ export const githubAdapter: ConnectorAdapter = {
     }
   },
   async handleInbound(rawBody, headers) {
-    const event = headers.get("x-github-event") || "github";
+    const event = headers.get("x-github-event") || "";
     const payload = JSON.parse(rawBody);
-    if (event === "dependabot_alert" || payload.alert) {
-      return asEvents("GitHub Dependabot", [payload.alert || payload]);
-    }
-    if (event === "code_scanning_alert") {
-      return asEvents("GitHub CodeQL", [payload.alert || payload]);
-    }
-    return asEvents("GitHub", [payload]);
+    return githubItems(event, payload);
   },
   async createIncident(payload, credentials) {
     const response = await fetch(`https://api.github.com/repos/${credentials.owner}/${credentials.repo}/issues`, {
@@ -265,7 +337,7 @@ export const gitlabAdapter: ConnectorAdapter = {
   },
   verifyWebhook(_raw, headers, credentials) {
     if (!credentials.webhook_token) return true;
-    return headers.get("x-gitlab-token") === credentials.webhook_token;
+    return secretEquals(headers.get("x-gitlab-token"), credentials.webhook_token);
   },
   async handleInbound(rawBody) {
     const payload = JSON.parse(rawBody);

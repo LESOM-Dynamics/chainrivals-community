@@ -25,31 +25,39 @@ export const stripeAdapter: ConnectorAdapter = {
     ],
     docsUrl: "https://stripe.com/docs/webhooks",
     credentialFields: [
-      { key: "secret_key", label: "Secret key", type: "password", required: true, placeholder: "sk_live_…" },
+      { key: "secret_key", label: "Secret key", type: "password", required: true, placeholder: "sk_live_… or rk_live_…" },
       { key: "price_id", label: "Price ID", type: "text", required: true, placeholder: "price_…" },
       { key: "webhook_secret", label: "Webhook signing secret", type: "password", required: true, placeholder: "whsec_…" },
     ],
   },
   validateConfig(_config, credentials) {
-    if (!credentials.secret_key?.startsWith("sk_")) return "Secret key must start with sk_.";
+    if (!/^(sk|rk)_(live|test)_/.test(credentials.secret_key || "")) return "Use a secret key (sk_…) or restricted key (rk_…).";
     if (!credentials.price_id?.startsWith("price_")) return "Price ID must start with price_.";
     if (!credentials.webhook_secret?.startsWith("whsec_")) return "Webhook secret must start with whsec_.";
     return null;
   },
   async healthCheck(credentials: ConnectorCredentials): Promise<HealthResult> {
     try {
-      const response = await fetch("https://api.stripe.com/v1/balance", {
-        headers: { Authorization: `Bearer ${credentials.secret_key}` },
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        return { ok: false, health: "error", message: data?.error?.message || `HTTP ${response.status}` };
-      }
       if (!credentials.price_id || !credentials.webhook_secret) {
         return { ok: false, health: "degraded", message: "Price ID and webhook secret are required." };
       }
-      return { ok: true, health: "healthy", message: "Stripe API reachable." };
+      // Reading the price proves the key works, the price exists in the same mode, and it can be sold.
+      const response = await fetch(`https://api.stripe.com/v1/prices/${encodeURIComponent(credentials.price_id)}`, {
+        headers: { Authorization: `Bearer ${credentials.secret_key}` },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = data?.error?.message || `HTTP ${response.status}`;
+        return {
+          ok: false,
+          health: "error",
+          message: response.status === 404 ? `Price not found with this key (${msg}). Test-mode keys only see test-mode prices.` : msg,
+        };
+      }
+      if (data.active === false) return { ok: false, health: "degraded", message: "That price is archived in Stripe; checkout will fail." };
+      if (!data.recurring) return { ok: false, health: "degraded", message: "That price is one-time; subscriptions need a recurring price." };
+      return { ok: true, health: "healthy", message: `Stripe ${data.livemode ? "live" : "test"} price ${data.id} ready (${data.recurring.interval}ly).` };
     } catch (error: any) {
       return { ok: false, health: "error", message: error?.message || "Stripe health check failed." };
     }

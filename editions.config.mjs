@@ -28,6 +28,7 @@ export const CLOUD_ONLY_PATHS = [
   "supabase/migrations/20261202000000_agent_api.sql",
   "supabase/migrations/20261205000000_investigator_production.sql",
   "supabase/migrations/20261215000000_compute_cloud.sql",
+  "supabase/migrations/20261215020000_investigator_bridge_links.sql",
   "src/app/api/cloud",
   ".github/workflows/investigator-watch.yml",
   "docs/INVESTIGATOR.md",
