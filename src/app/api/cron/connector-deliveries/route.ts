@@ -4,6 +4,7 @@ import { sweepMonitors } from "@/lib/server/monitors";
 import { pollMonitorLogs } from "@/lib/server/monitorStream/poll";
 import { maybeSendHeartbeat } from "@/lib/server/telemetry/heartbeat";
 import { syncRemoteJobs } from "@/lib/server/compute/remote";
+import { syncDueVantaInstallations } from "@/lib/server/compliance/vantaSync";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,7 +16,9 @@ export const maxDuration = 60;
  *    — the polling fallback for real-time monitors (see docs/MONITORING.md),
  * 2. deliver queued connector notifications,
  * 3. send the anonymous install heartbeat (self-hosted Community installs; see docs/TELEMETRY.md),
- * 4. on an install linked to ChainRivals Cloud, pull results and findings of its always-on jobs.
+ * 4. on an install linked to ChainRivals Cloud, pull results and findings of its always-on jobs,
+ * 5. push compliance evidence to connected Vanta tenants whose last sync is older than
+ *    VANTA_SYNC_INTERVAL_MINUTES (default 60; schedule this route hourly for hourly syncs).
  */
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization");
@@ -34,5 +37,9 @@ export async function GET(request: Request) {
   const result = await processDeliveryQueue(25);
   const heartbeat = await maybeSendHeartbeat("cron").catch(() => "error" as const);
   const cloudJobs = await syncRemoteJobs({ force: true }).catch(() => null);
-  return NextResponse.json({ ...result, monitors, chainEvents, heartbeat, cloudJobs });
+  const vanta = await syncDueVantaInstallations().catch((error) => {
+    console.error("Vanta sync failed", error);
+    return null;
+  });
+  return NextResponse.json({ ...result, monitors, chainEvents, heartbeat, cloudJobs, vanta });
 }

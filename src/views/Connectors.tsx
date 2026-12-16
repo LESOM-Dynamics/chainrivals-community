@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   CreditCard, Shield, Radio, Key, Search, Globe, MessageSquare, Users, MessageCircle,
   Bell, Kanban, Ticket, BookOpen, Bug, Activity, LineChart, Github, Code, Package, Gauge,
-  Database, Plug, CheckCircle2, AlertTriangle, X, Copy, Box, Cpu, Server, TrainFront, Container, Stamp,
+  Database, Plug, CheckCircle2, AlertTriangle, X, Copy, Box, Cpu, Server, TrainFront, Container, Stamp, ShieldCheck, RefreshCw,
 } from "lucide-react";
 import { authFetch } from "@/lib/authFetch";
 import { useToast } from "@/contexts/ToastContext";
@@ -58,6 +58,7 @@ const CATEGORIES = [
   { id: "developer", label: "Developer Tools" },
   { id: "incident_management", label: "Incident Management" },
   { id: "evidence", label: "Evidence & Notarisation" },
+  { id: "compliance", label: "Compliance" },
 ];
 
 const INBOUND_WEBHOOK_CAPABILITIES = new Set(["observe.ingest", "repo.events"]);
@@ -75,7 +76,7 @@ const MODULE_LABELS: Record<string, string> = {
 const ICONS: Record<string, typeof Plug> = {
   CreditCard, Shield, Radio, Key, Search, Globe, MessageSquare, Users, MessageCircle,
   Bell, Kanban, Ticket, BookOpen, Bug, Activity, LineChart, Github, Code, Package, Gauge,
-  Database, Plug, Box, Cpu, Server, TrainFront, Container, Stamp,
+  Database, Plug, Box, Cpu, Server, TrainFront, Container, Stamp, ShieldCheck,
 };
 
 function Icon({ name }: { name: string }) {
@@ -388,6 +389,11 @@ export default function Connectors() {
               </div>
             )}
 
+            {selected.id === "vanta" && selected.installation && !selected.installation.usingEnvFallback
+              && !selected.installation.id.startsWith("env:") && (
+              <VantaSyncBox installationId={selected.installation.id} onSynced={refresh} />
+            )}
+
             {selected.installation && !selected.installation.usingEnvFallback
               && selected.capabilities.some((c) => INBOUND_WEBHOOK_CAPABILITIES.has(c.id))
               && !selected.installation.id.startsWith("env:") && (
@@ -473,6 +479,85 @@ export default function Connectors() {
               </div>
             )}
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface VantaSync {
+  ok: boolean;
+  at: string;
+  trigger: "manual" | "schedule";
+  parts: Array<{ type: "monitored_contracts" | "security_tasks"; status: "synced" | "skipped" | "failed"; count?: number; reason?: string }>;
+  error?: string;
+}
+
+const VANTA_PART_LABEL = { monitored_contracts: "Monitored contracts", security_tasks: "Incident cases and tasks" } as const;
+
+function VantaSyncBox({ installationId, onSynced }: { installationId: string; onSynced: () => void }) {
+  const toast = useToast();
+  const [syncs, setSyncs] = useState<VantaSync[] | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await authFetch(`/api/connectors/installations/${installationId}/sync`);
+      const data = await response.json();
+      setSyncs(Array.isArray(data.syncs) ? data.syncs : []);
+    } catch {
+      setSyncs([]);
+    }
+  }, [installationId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function syncNow() {
+    setSyncing(true);
+    try {
+      const response = await authFetch(`/api/connectors/installations/${installationId}/sync`, { method: "POST" });
+      const data = (await response.json()) as VantaSync & { error?: string };
+      if (response.status >= 400 && !data.parts?.length) throw new Error(data.error || "Sync failed.");
+      toast(data.ok ? "Synced to Vanta." : data.error || "Sync finished with problems.", data.ok ? "success" : "error");
+      await load();
+      onSynced();
+    } catch (error: any) {
+      toast(error.message || "Sync failed.", "error");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  const last = syncs?.[0];
+  return (
+    <div className="mb-4 rounded-lg border border-border bg-foreground/[0.03] px-3 py-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Vanta sync</div>
+        <button
+          type="button"
+          onClick={syncNow}
+          disabled={syncing}
+          className="touch-target inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-50"
+        >
+          <RefreshCw className={cn("size-3", syncing && "animate-spin")} aria-hidden /> {syncing ? "Syncing…" : "Sync now"}
+        </button>
+      </div>
+      {syncs === null ? (
+        <Spinner />
+      ) : !last ? (
+        <p className="font-mono text-[11px] text-muted-foreground">Not synced yet. Syncs run hourly, or press Sync now.</p>
+      ) : (
+        <div className="space-y-1 font-mono text-[11px]">
+          <div className="text-muted-foreground">
+            Last sync {new Date(last.at).toLocaleString()} ({last.trigger === "manual" ? "manual" : "scheduled"})
+          </div>
+          {last.parts.map((p) => (
+            <div key={p.type} className={cn(p.status === "failed" ? "text-destructive" : p.status === "skipped" ? "text-muted-foreground" : "text-safe")}>
+              {VANTA_PART_LABEL[p.type]}: {p.status === "synced" ? `${p.count ?? 0} sent` : p.status}
+              {p.reason ? ` — ${p.reason}` : ""}
+            </div>
+          ))}
+          {last.error && !last.parts.length && <div className="text-destructive">{last.error}</div>}
         </div>
       )}
     </div>

@@ -8,7 +8,8 @@ export type ConnectorCategory =
   | "incident_management"
   | "cloud"
   | "sandbox"
-  | "evidence";
+  | "evidence"
+  | "compliance";
 
 export type ConnectorAuthKind = "api_key" | "oauth" | "webhook_url" | "session_byok" | "env_fallback";
 export type ConnectorScope = "system" | "org" | "user";
@@ -219,6 +220,7 @@ export const CATEGORY_LABELS: Record<ConnectorCategory, string> = {
   cloud: "Cloud & Infrastructure",
   sandbox: "Sandboxes & Compute",
   evidence: "Evidence & Notarisation",
+  compliance: "Compliance",
 };
 
 export const MODULE_LABELS: Record<ModuleId, string> = {

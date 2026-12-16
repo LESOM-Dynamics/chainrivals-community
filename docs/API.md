@@ -147,6 +147,7 @@ The scheduled job matches Threat Monitor alerts to monitored addresses, reads th
 | `*` | `/api/connectors/installations/[id]` | Update / delete |
 | `POST` | `/api/connectors/installations/[id]/test` | Health |
 | `POST` | `/api/connectors/installations/[id]/grants` | Grants |
+| `GET` / `POST` | `/api/connectors/installations/[id]/sync` | Vanta: recent syncs / sync now ([VANTA.md](VANTA.md)) |
 | `POST` | `/api/connectors/webhooks/[installationId]` | Inbound webhooks |
 | `POST` | `/api/capabilities/notify` | Outbound notifications |
 | `POST` | `/api/capabilities/web-research` | Exa/Tavily research |

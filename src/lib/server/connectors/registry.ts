@@ -6,6 +6,7 @@ import { byokSessionAdapter, genericHttpsAdapter } from "./providers/genericHttp
 import { exaAdapter } from "./providers/exa";
 import { tavilyAdapter } from "./providers/tavily";
 import { keystoneAdapter } from "./providers/keystone";
+import { vantaAdapter } from "./providers/vanta";
 import { sandboxAdapters } from "./providers/sandboxes";
 import {
   discordAdapter,
@@ -34,6 +35,7 @@ export const CONNECTOR_ADAPTERS: ConnectorAdapter[] = [
   exaAdapter,
   tavilyAdapter,
   keystoneAdapter,
+  vantaAdapter,
   slackAdapter,
   teamsAdapter,
   discordAdapter,
