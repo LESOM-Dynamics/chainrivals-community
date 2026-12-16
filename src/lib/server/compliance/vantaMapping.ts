@@ -118,6 +118,8 @@ export interface CaseForVanta {
   source?: string | null;
   created_at: string;
   updated_at: string;
+  /** When the case closed (migration 20261217000000); falls back to updated_at on older databases. */
+  closed_at?: string | null;
   creator_email?: string | null;
 }
 
@@ -128,6 +130,7 @@ export interface CaseTaskForVanta {
   status: string;
   created_at: string;
   updated_at: string;
+  completed_at?: string | null;
   assignee_email?: string | null;
 }
 
@@ -156,7 +159,7 @@ export function casesToSecurityTasks(cases: CaseForVanta[], tasks: CaseTaskForVa
       creator: c.creator_email || "ChainRivals",
       labels,
       updatedTimestamp: iso(c.updated_at),
-      ...(state === "CLOSED" ? { closedTimestamp: iso(c.updated_at) } : {}),
+      ...(state === "CLOSED" ? { closedTimestamp: iso(c.closed_at || c.updated_at) } : {}),
     });
   }
   for (const t of tasks) {
@@ -178,8 +181,22 @@ export function casesToSecurityTasks(cases: CaseForVanta[], tasks: CaseTaskForVa
       creator: parent.creator_email || "ChainRivals",
       labels,
       updatedTimestamp: iso(t.updated_at),
-      ...(state === "CLOSED" ? { closedTimestamp: iso(t.updated_at) } : {}),
+      ...(state === "CLOSED" ? { closedTimestamp: iso(t.completed_at || t.updated_at) } : {}),
     });
   }
   return out;
+}
+
+/**
+ * Mass-deletion guard. Vanta deletes whatever a sync leaves out, so a list that suddenly empties
+ * or halves is held for a person to confirm rather than sent: it is more often a fault (a wrong
+ * workspace, a lost grant, a data problem) than real change, and it would erase audit evidence.
+ */
+export function dropGuard(previous: number | undefined, next: number): string | null {
+  if (previous === undefined || previous === 0) return null;
+  if (next === 0) return `Would remove all ${previous} records ChainRivals sent to Vanta. Held until a workspace admin confirms.`;
+  if (previous >= 5 && next < previous * 0.5) {
+    return `Would remove ${previous - next} of ${previous} records in Vanta. Held until a workspace admin confirms.`;
+  }
+  return null;
 }

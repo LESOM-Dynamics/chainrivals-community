@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casesToSecurityTasks, contractsToCustomResources, monitoringMode, vantaLinkBase, vantaPriority } from "./vantaMapping";
+import { casesToSecurityTasks, contractsToCustomResources, dropGuard, monitoringMode, vantaLinkBase, vantaPriority } from "./vantaMapping";
 
 const NOW = Date.parse("2026-12-16T10:00:00Z");
 const base = "https://cr.example";
@@ -65,5 +65,24 @@ describe("Vanta mapping", () => {
     expect(out[2]).toMatchObject({ taskState: "CLOSED", priority: "P0", assignees: ["ana@lesom.example"], closedTimestamp: "2026-12-14T02:00:00.000Z" });
     expect(out[3]).toMatchObject({ taskState: "OPEN", priority: "P0" });
     expect(out[3]).not.toHaveProperty("closedTimestamp");
+  });
+
+  it("holds a sync that would wipe or halve what Vanta has", () => {
+    expect(dropGuard(undefined, 0)).toBeNull(); // first sync
+    expect(dropGuard(0, 0)).toBeNull();
+    expect(dropGuard(3, 0)).toMatch(/all 3/);
+    expect(dropGuard(4, 1)).toBeNull(); // small sets change legitimately
+    expect(dropGuard(10, 6)).toBeNull();
+    expect(dropGuard(10, 4)).toMatch(/remove 6 of 10/);
+    expect(dropGuard(10, 12)).toBeNull();
+  });
+
+  it("reports the real close time, not the last edit", () => {
+    const out = casesToSecurityTasks(
+      [{ id: "c", title: "t", severity: "high", status: "resolved", created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-20T00:00:00Z", closed_at: "2026-12-02T00:00:00Z" }],
+      [{ id: "k", investigation_id: "c", title: "x", status: "done", created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-20T00:00:00Z", completed_at: "2026-12-01T12:00:00Z" }],
+      base,
+    );
+    expect(out.map((t) => t.closedTimestamp)).toEqual(["2026-12-02T00:00:00.000Z", "2026-12-01T12:00:00.000Z"]);
   });
 });

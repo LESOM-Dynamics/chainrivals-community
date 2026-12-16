@@ -71,6 +71,19 @@ describe("Vanta connector (Build Integrations, private app)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("refuses a sync over Vanta's 10 MB limit before sending anything", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const big = Array.from({ length: 5000 }, (_, i) => ({ uniqueId: `u${i}`, displayName: "x".repeat(2000) }));
+    await expect(vantaSync(creds, "custom_resource", "res_contracts", big)).rejects.toThrow(/10 MB/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("is published as a ChainRivals integration, not by Vanta", () => {
+    expect(vantaAdapter.manifest.publisher).toBe("ChainRivals");
+    expect(vantaAdapter.manifest.description).toMatch(/not affiliated with or endorsed by Vanta/);
+  });
+
   it("health check reads each configured resource and names a wrong resource ID", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url.endsWith("/oauth/token")) return json({ access_token: "t", expires_in: 3600 });

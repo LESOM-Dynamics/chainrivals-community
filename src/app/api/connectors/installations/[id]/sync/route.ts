@@ -27,13 +27,21 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return NextResponse.json({ syncs: await recentVantaSyncs(installation.id, 10) });
 }
 
-/** Sync now (workspace admins). */
+/**
+ * Sync now (workspace admins).
+ * Body (optional): { "confirmDrop": true } sends a list that removes many records from Vanta;
+ * { "clear": true, "confirm": "remove" } removes everything ChainRivals sent, for example before disconnecting.
+ */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const limited = burstGuard(request, "connectors-sync", 6);
   if (limited) return limited;
   const { id } = await context.params;
   const installation = await load(request, id, true);
   if (installation instanceof NextResponse) return installation;
-  const result = await syncVantaInstallation(installation.id, "manual");
+  const body = (await request.json().catch(() => ({}))) as { confirmDrop?: unknown; clear?: unknown; confirm?: unknown };
+  if (body.clear === true && body.confirm !== "remove") {
+    return NextResponse.json({ error: 'Removing records from Vanta needs { "clear": true, "confirm": "remove" }.' }, { status: 400 });
+  }
+  const result = await syncVantaInstallation(installation.id, "manual", { confirmDrop: body.confirmDrop === true, clear: body.clear === true });
   return NextResponse.json(result, { status: result.ok ? 200 : result.parts.some((p) => p.status === "synced") ? 207 : 400 });
 }

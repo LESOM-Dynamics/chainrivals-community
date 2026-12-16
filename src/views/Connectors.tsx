@@ -489,8 +489,9 @@ interface VantaSync {
   ok: boolean;
   at: string;
   trigger: "manual" | "schedule";
-  parts: Array<{ type: "monitored_contracts" | "security_tasks"; status: "synced" | "skipped" | "failed"; count?: number; reason?: string }>;
+  parts: Array<{ type: "monitored_contracts" | "security_tasks"; status: "synced" | "skipped" | "failed" | "held" | "cleared"; count?: number; reason?: string }>;
   error?: string;
+  stale?: Array<{ type: string; since: string | null }>;
 }
 
 const VANTA_PART_LABEL = { monitored_contracts: "Monitored contracts", security_tasks: "Incident cases and tasks" } as const;
@@ -499,6 +500,7 @@ function VantaSyncBox({ installationId, onSynced }: { installationId: string; on
   const toast = useToast();
   const [syncs, setSyncs] = useState<VantaSync[] | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -512,13 +514,18 @@ function VantaSyncBox({ installationId, onSynced }: { installationId: string; on
 
   useEffect(() => { load(); }, [load]);
 
-  async function syncNow() {
+  async function syncNow(body?: Record<string, unknown>) {
     setSyncing(true);
+    setConfirmClear(false);
     try {
-      const response = await authFetch(`/api/connectors/installations/${installationId}/sync`, { method: "POST" });
+      const response = await authFetch(`/api/connectors/installations/${installationId}/sync`, {
+        method: "POST",
+        ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}),
+      });
       const data = (await response.json()) as VantaSync & { error?: string };
       if (response.status >= 400 && !data.parts?.length) throw new Error(data.error || "Sync failed.");
-      toast(data.ok ? "Synced to Vanta." : data.error || "Sync finished with problems.", data.ok ? "success" : "error");
+      const done = body?.clear ? "Removed ChainRivals records from Vanta." : "Synced to Vanta.";
+      toast(data.ok ? done : data.error || "Sync finished with problems.", data.ok ? "success" : "error");
       await load();
       onSynced();
     } catch (error: any) {
@@ -535,7 +542,7 @@ function VantaSyncBox({ installationId, onSynced }: { installationId: string; on
         <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Vanta sync</div>
         <button
           type="button"
-          onClick={syncNow}
+          onClick={() => syncNow()}
           disabled={syncing}
           className="touch-target inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-50"
         >
@@ -553,13 +560,43 @@ function VantaSyncBox({ installationId, onSynced }: { installationId: string; on
           </div>
           {last.parts.map((p) => (
             <div key={p.type} className={cn(p.status === "failed" ? "text-destructive" : p.status === "skipped" ? "text-muted-foreground" : "text-safe")}>
-              {VANTA_PART_LABEL[p.type]}: {p.status === "synced" ? `${p.count ?? 0} sent` : p.status}
+              {VANTA_PART_LABEL[p.type]}: {p.status === "synced" ? `${p.count ?? 0} sent` : p.status === "cleared" ? "removed from Vanta" : p.status}
               {p.reason ? ` — ${p.reason}` : ""}
             </div>
           ))}
           {last.error && !last.parts.length && <div className="text-destructive">{last.error}</div>}
+          {last.stale?.length ? (
+            <div className="text-destructive">Vanta is showing records over a day old. Fix the problem above or remove them from Vanta.</div>
+          ) : null}
+          {last.parts.some((p) => p.status === "held") && (
+            <button
+              type="button"
+              onClick={() => syncNow({ confirmDrop: true })}
+              disabled={syncing}
+              className="touch-target mt-1 font-mono text-[11px] text-primary underline-offset-2 hover:underline disabled:opacity-50"
+            >
+              I checked: send anyway
+            </button>
+          )}
         </div>
       )}
+      <div className="mt-2 border-t border-border pt-2 font-mono text-[10px] text-muted-foreground">
+        {confirmClear ? (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            Remove everything ChainRivals sent to Vanta?
+            <button type="button" onClick={() => syncNow({ clear: true, confirm: "remove" })} disabled={syncing} className="touch-target text-destructive hover:underline">
+              Remove
+            </button>
+            <button type="button" onClick={() => setConfirmClear(false)} className="touch-target hover:text-foreground">
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirmClear(true)} disabled={syncing} className="touch-target hover:text-foreground">
+            Remove ChainRivals records from Vanta (do this before disconnecting)
+          </button>
+        )}
+      </div>
     </div>
   );
 }

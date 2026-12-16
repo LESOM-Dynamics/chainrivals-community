@@ -22,6 +22,8 @@ import type { ConnectorAdapter, ConnectorCredentials } from "../types";
 export const VANTA_HOSTS = ["api.vanta.com", "api.vanta-gov.com"] as const;
 export const VANTA_SCOPES = "connectors.self:write-resource connectors.self:read-resource";
 export const VANTA_MAX_RESOURCES = 10_000;
+/** Vanta takes at most 10 MB per sync; keep a margin for the envelope. */
+export const VANTA_MAX_BYTES = 9_500_000;
 
 export type VantaResourcePath = "custom_resource" | "security_task";
 
@@ -130,7 +132,10 @@ export async function vantaSync(
 ): Promise<{ success: boolean; raw: unknown }> {
   if (!resourceId.trim()) throw new Error("Missing Vanta resource ID.");
   if (resources.length > VANTA_MAX_RESOURCES) throw new Error(`Vanta accepts at most ${VANTA_MAX_RESOURCES} resources per sync.`);
-  const { response, json } = await vantaRequest(credentials, "PUT", `/v1/resources/${path}`, { resourceId: resourceId.trim(), resources });
+  const body = { resourceId: resourceId.trim(), resources };
+  const bytes = Buffer.byteLength(JSON.stringify(body));
+  if (bytes > VANTA_MAX_BYTES) throw new Error(`This sync is ${(bytes / 1e6).toFixed(1)} MB, over Vanta's 10 MB limit; nothing was sent.`);
+  const { response, json } = await vantaRequest(credentials, "PUT", `/v1/resources/${path}`, body);
   if (!response.ok) throw vantaError(`Vanta ${path} sync failed`, response, json);
   return { success: json?.success !== false, raw: json };
 }
@@ -154,10 +159,10 @@ export const vantaAdapter: ConnectorAdapter = {
     name: "Vanta",
     tagline: "Web3 security evidence for SOC 2 and ISO 27001",
     description:
-      "Send ChainRivals security records to your own Vanta tenant as compliance evidence. Monitored smart contracts become a Vanta custom resource, so Custom Tests can check that every production contract is monitored and has no open critical alerts. With ChainRivals Cloud, Investigator cases and their tasks become Vanta Security Tasks, so incident follow-ups are tracked against your SLAs. Syncs hourly through a private Vanta integration; nothing is read from Vanta beyond what ChainRivals pushed.",
+      "Send ChainRivals security records to your own Vanta tenant as compliance evidence. Monitored smart contracts become a Vanta custom resource, so Custom Tests can check that every production contract is monitored and has no open critical alerts. With ChainRivals Cloud, Investigator cases and their tasks become Vanta Security Tasks, so incident follow-ups are tracked against your SLAs. Syncs hourly through a private Vanta integration that you create in your own Vanta account; nothing is read from Vanta beyond what ChainRivals pushed. Built by ChainRivals; not affiliated with or endorsed by Vanta.",
     category: "compliance",
     icon: "ShieldCheck",
-    publisher: "Vanta",
+    publisher: "ChainRivals",
     authKind: "api_key",
     scope: "org",
     capabilities: [
@@ -168,7 +173,7 @@ export const vantaAdapter: ConnectorAdapter = {
     setupHints: [
       "In Vanta: Settings → Developer Console → Create → Build Integrations, Private. Copy the client ID and secret.",
       "In that app's Resources tab add a Custom Resource \"ChainRivals monitored contract\" (fields in docs/VANTA.md) and a Security Task resource. Copy each Resource ID.",
-      "Grant the connector to WatchTower (contracts) and, on ChainRivals Cloud, to Investigator (cases). Each sync replaces what ChainRivals sent before.",
+      "Use a Vanta app made only for this ChainRivals workspace. Grant the connector to WatchTower (contracts) and, on ChainRivals Cloud, to Investigator (cases). Each sync replaces what ChainRivals sent before.",
     ],
     credentialFields: [
       { key: "client_id", label: "Client ID", type: "text", required: true, placeholder: "vci_…" },

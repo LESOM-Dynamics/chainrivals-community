@@ -32,6 +32,7 @@ export const CLOUD_ONLY_PATHS = [
   "supabase/migrations/20261215020000_investigator_bridge_links.sql",
   "supabase/migrations/20261215030000_freeze_directory_upkeep.sql",
   "supabase/migrations/20261216000000_investigator_claim_ledger.sql",
+  "supabase/migrations/20261217000000_investigator_closed_at.sql",
   "src/app/api/cloud",
   "src/app/verify",
   "src/app/api/verify",
