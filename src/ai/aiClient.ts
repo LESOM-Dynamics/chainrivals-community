@@ -1,5 +1,13 @@
-import type { EcosystemId } from "@/adapters/types";
 import { postJson } from "@/lib/authFetch";
+
+/**
+ * The browser asks the server to run one of ChainRivals' named analyses. The server
+ * writes the prompt (src/lib/server/aiTasks.ts); free-form prompts are refused.
+ */
+export type AiTask =
+  | { task: "contract_audit"; input: { address: string; chainId: string; ecosystem: string; name?: string; compiler?: string; proxy?: boolean; source?: string; unavailableReason?: string } }
+  | { task: "alert_triage"; input: { type?: string; protocol?: string; chain?: string; severity?: string; message?: string; tx?: string; usdAtRisk?: number } }
+  | { task: "exploit_analysis"; input: { protocol?: string; date?: string; type?: string; chain?: string; loss?: number; description?: string; tags?: string[] } };
 
 function parseLoosely(text: string) {
   const clean = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
@@ -16,27 +24,15 @@ function parseLoosely(text: string) {
   }
 }
 
-export interface AiCallOptions {
-  ecosystem?: EcosystemId;
-  rulePack?: string;
-  /** Which monthly quota the call counts against; defaults to AI analyses. */
-  usageKind?: "scan" | "ai_analysis";
-}
-
-async function callProxy(prompt: string, maxTokens: number, responseFormat?: string, opts: AiCallOptions = {}) {
-  const data = await postJson(
-    "/api/ai",
-    { prompt, maxTokens, responseFormat, ecosystem: opts.ecosystem, rulePack: opts.rulePack, usageKind: opts.usageKind },
-    "AI analysis request failed",
-  );
+async function runTask(request: AiTask): Promise<string> {
+  const data = await postJson("/api/ai", request, "AI analysis request failed");
   return data?.text ?? "";
 }
 
-export async function chatJson(prompt: string, maxTokens = 3000, _useWebSearch = false, opts?: AiCallOptions) {
-  const text = await callProxy(prompt, maxTokens, "json", opts);
-  return parseLoosely(text);
+export async function runAiJson(request: AiTask) {
+  return parseLoosely(await runTask(request));
 }
 
-export async function chatText(prompt: string, maxTokens = 2000, _useWebSearch = false, opts?: AiCallOptions) {
-  return callProxy(prompt, maxTokens, undefined, opts);
+export async function runAiText(request: AiTask) {
+  return runTask(request);
 }

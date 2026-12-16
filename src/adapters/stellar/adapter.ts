@@ -101,6 +101,7 @@ export const stellarAdapter: ChainAdapter = {
   },
 
   async fetchProgram(address, chainId): Promise<ProgramArtifact> {
+    let lookupFailed = false;
     if (!address.trim().toUpperCase().startsWith("C")) {
       return {
         ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
@@ -121,9 +122,11 @@ export const stellarAdapter: ChainAdapter = {
         };
       }
     } catch {
-      // ignore
+      lookupFailed = true;
     }
     return {
+      lookupFailed,
+
       ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
       unavailableReason: "Soroban RPC did not return contract code. Source-level audit unavailable.",
     };

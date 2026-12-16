@@ -3,6 +3,8 @@ import { callProvider, BASE_GUARDRAILS } from "@/lib/server/agents";
 import { metered } from "@/lib/server/usage";
 import { burstGuard } from "@/lib/server/rateLimit";
 import { parseModelJson } from "@/lib/server/modelJson";
+import { buildAiTask } from "@/lib/server/aiTasks";
+import { configuredProviders } from "@/lib/server/agents/provider";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -17,25 +19,38 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
-  const { prompt, maxTokens = 3000, responseFormat, ecosystem, rulePack, usageKind } = body ?? {};
-  if (typeof prompt !== "string" || !prompt.trim()) {
-    return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
+  const { task, input } = body ?? {};
+  if (body && typeof body === "object" && "prompt" in body) {
+    return NextResponse.json(
+      { error: "Free-form prompts are not accepted. Send { task, input } for one of ChainRivals' analyses.", code: "task_required" },
+      { status: 400 },
+    );
+  }
+  const built = buildAiTask(task, input);
+  if ("error" in built) return NextResponse.json({ error: built.error, code: "invalid_task" }, { status: 400 });
+
+  // A server without any AI provider: say so plainly, before anything is metered.
+  if (configuredProviders().length === 0) {
+    return NextResponse.json(
+      { error: "AI analysis is not set up on this ChainRivals server, so no AI review was run.", code: "ai_unavailable" },
+      { status: 503 },
+    );
   }
 
-  return metered(request, usageKind === "scan" ? "scan" : "ai_analysis", async () => {
+  return metered(request, built.usageKind, async () => {
     try {
       const system = [
         BASE_GUARDRAILS,
         "You are ChainRivals, a careful blockchain security analyst.",
-        ecosystem ? `Audit ecosystem: ${String(ecosystem).toUpperCase()}.` : "",
-        rulePack ? `Rule pack:\n${rulePack}` : "",
+        built.ecosystem ? `Audit ecosystem: ${String(built.ecosystem).toUpperCase()}.` : "",
+        built.rulePack ? `Rule pack:\n${built.rulePack}` : "",
       ].filter(Boolean).join("\n\n");
 
-      const json = responseFormat === "json";
-      const bounded = Math.min(Math.max(Number(maxTokens) || 3000, 256), 8000);
+      const json = built.json;
+      const bounded = built.maxTokens;
       const call = (tokens: number) => callProvider({
         system,
-        messages: [{ role: "user", text: prompt }],
+        messages: [{ role: "user", text: built.prompt }],
         maxTokens: tokens,
         json,
       });
@@ -70,7 +85,11 @@ export async function POST(request: Request) {
       });
     } catch (error: any) {
       console.error("AI route error", error);
-      return NextResponse.json({ error: error?.message || "Unable to run AI analysis." }, { status: 500 });
+      // Provider errors can carry internal detail; visitors get a plain message.
+      if (/No AI provider is configured/.test(String(error?.message))) {
+        return NextResponse.json({ error: "AI analysis is not set up on this ChainRivals server, so no AI review was run.", code: "ai_unavailable" }, { status: 503 });
+      }
+      return NextResponse.json({ error: "The AI analysis could not be completed. This run was not counted; please try again.", code: "ai_failed" }, { status: 502 });
     }
   });
 }

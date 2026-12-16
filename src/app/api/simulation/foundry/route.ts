@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { burstGuard } from "@/lib/server/rateLimit";
 import { identifyCaller, metered, suspendedResponse } from "@/lib/server/usage";
-import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
+import { activeOrgId } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
   ATTACKER_ADDRESS,
@@ -20,7 +20,7 @@ export const maxDuration = 300;
 async function orgFor(userId: string) {
   const admin = getSupabaseAdmin();
   const { data: profile } = admin ? await admin.from("profiles").select("email").eq("id", userId).maybeSingle() : { data: null };
-  return ensurePersonalOrg(userId, profile?.email);
+  return activeOrgId(userId, profile?.email);
 }
 
 /** Which sandbox providers are usable + available PoC templates. */

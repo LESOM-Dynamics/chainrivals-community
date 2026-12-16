@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { identifyCaller, metered } from "@/lib/server/usage";
-import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
+import { activeOrgId } from "@/lib/server/connectors/orgs";
 import { buildExploitResearchQuery, runWebResearch } from "@/lib/server/connectors/capabilities/webResearch";
 import { findInstallationsForCapability } from "@/lib/server/connectors/resolve";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const { data: profile } = admin
     ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle()
     : { data: null };
-  const orgId = await ensurePersonalOrg(caller.userId, profile?.email);
+  const orgId = await activeOrgId(caller.userId, profile?.email);
 
   const available = await findInstallationsForCapability("web_research.search", "exploit_intel", orgId);
   if (available.length === 0) {

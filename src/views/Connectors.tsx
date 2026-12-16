@@ -90,6 +90,7 @@ export default function Connectors() {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<"discover" | "installed">("discover");
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const [workspace, setWorkspace] = useState<{ name: string; role: string | null; memberships: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -105,6 +106,7 @@ export default function Connectors() {
       const response = await authFetch("/api/connectors/catalog");
       const data = await response.json();
       setCatalog(Array.isArray(data.catalog) ? data.catalog : []);
+      setWorkspace(data.workspace ?? null);
     } catch {
       toast("Unable to load connectors catalog.", "error");
     } finally {
@@ -228,7 +230,11 @@ export default function Connectors() {
     <div className="page-container py-8 sm:py-10">
       <SectionHead
         title="Connectors"
-        sub="Discover and connect tools across Threat Monitor, Exploit Intel, Billing, and more—one Marketplace for the ChainRivals platform."
+        sub={
+          workspace && workspace.memberships > 1
+            ? `Connections for the ${workspace.name} workspace${workspace.role ? ` (you are ${workspace.role === "member" ? "a member" : `an ${workspace.role}`})` : ""}. They apply to everyone in it. Switch workspace in Investigator → Team.`
+            : "Discover and connect tools across Threat Monitor, Exploit Intel, Billing, and more—one Marketplace for the ChainRivals platform."
+        }
         right={
           <div className="flex gap-0 overflow-x-auto rounded-lg border border-border">
             {(["discover", "installed"] as const).map((id) => (

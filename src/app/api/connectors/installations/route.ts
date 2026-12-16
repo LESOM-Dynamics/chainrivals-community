@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { identifyCaller } from "@/lib/server/usage";
-import { ensurePersonalOrg, canManageSystemConnectors, isOrgAdmin } from "@/lib/server/connectors/orgs";
+import { activeOrgId, canManageSystemConnectors, isOrgAdmin } from "@/lib/server/connectors/orgs";
 import { createInstallation } from "@/lib/server/connectors/installations";
 import { listInstallations } from "@/lib/server/connectors/resolve";
 import { getConnector } from "@/lib/server/connectors/registry";
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const { data: profile } = admin
     ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle()
     : { data: null };
-  const orgId = await ensurePersonalOrg(caller.userId, profile?.email);
+  const orgId = await activeOrgId(caller.userId, profile?.email);
   const installations = await listInstallations({ orgId, includeSystem: true });
   return NextResponse.json({
     orgId,
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   const { data: profile } = admin
     ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle()
     : { data: null };
-  const orgId = await ensurePersonalOrg(caller.userId, profile?.email);
+  const orgId = await activeOrgId(caller.userId, profile?.email);
   if (!orgId) return NextResponse.json({ error: "Unable to resolve organization." }, { status: 503 });
 
   const scope = adapter.manifest.scope === "system" ? "system" : "org";

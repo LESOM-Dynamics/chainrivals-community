@@ -60,7 +60,10 @@ export default function ThreatMonitor() {
         const data = await response.json();
         if (!data.configured) { setFeedState("unconfigured"); setAlerts([]); setSourceHealth([]); return; }
         if (!response.ok) { setFeedState("error"); setByokError(data.error || "Unable to connect the requested BYOK feed."); return; }
-        setAlerts(Array.isArray(data.alerts) ? data.alerts : []); setSourceHealth(Array.isArray(data.sources) ? data.sources : []); setFeedState("live");
+        const sources: Array<{ status?: string }> = Array.isArray(data.sources) ? data.sources : [];
+        setAlerts(Array.isArray(data.alerts) ? data.alerts : []); setSourceHealth(sources as typeof sourceHealth);
+        // "Live" only when at least one source actually answered; otherwise say it is unreachable.
+        setFeedState(sources.length > 0 && sources.every((x) => x.status !== "live") ? "error" : "live");
       } catch { setFeedState("error"); }
     }
     refresh();
@@ -98,24 +101,18 @@ export default function ThreatMonitor() {
     }
     setAiText(""); setAiLoad(true);
     try {
-      const txt = await callAIText(`You are a senior DeFi security analyst. Analyze this third-party threat-feed alert as an unverified lead, not a confirmed incident. Do not assert maliciousness without corroborating evidence:
-
-Alert Type: ${alert.type}
-Protocol: ${alert.proto}
-Chain: ${alert.chain}
-Severity: ${alert.sev.toUpperCase()}
-Alert Message: ${alert.msg}
-Transaction: ${alert.tx}
-${alert.usdAtRisk ? `Estimated USD at Risk: $${Number(alert.usdAtRisk).toLocaleString()}` : ""}
-
-Provide a rapid-response security analysis covering:
-**THREAT ASSESSMENT** — What is happening technically?
-**IMMEDIATE IMPACT** — What funds, users, or contracts are at risk?
-**ATTACK SIGNATURE** — What on-chain patterns confirm this is malicious?
-**RESPONSE PLAYBOOK** — 3-5 specific immediate actions.
-**SIMILAR INCIDENTS** — 1-2 real historical exploits that match this pattern.
-
-Be concise, specific, and actionable.`, 1500);
+      const txt = await callAIText({
+        task: "alert_triage",
+        input: {
+          type: alert.type,
+          protocol: alert.proto,
+          chain: alert.chain,
+          severity: alert.sev,
+          message: alert.msg,
+          tx: alert.tx,
+          usdAtRisk: alert.usdAtRisk ? Number(alert.usdAtRisk) : undefined,
+        },
+      });
       setAiText(txt);
       await recordAiAnalysis();
     } catch (e: unknown) { setAiText("Analysis failed: " + (e instanceof Error ? e.message : String(e))); }
@@ -321,7 +318,9 @@ Be concise, specific, and actionable.`, 1500);
                   : "border-destructive/25 bg-destructive/10 text-red-400",
               )}
             >
-              {source.name}: {source.status.toUpperCase()} ({source.count})
+              {source.status === "live"
+                ? `${source.name}: live · ${source.count} alert${source.count === 1 ? "" : "s"}`
+                : `${source.name}: unreachable`}
             </span>
           ))}
         </div>

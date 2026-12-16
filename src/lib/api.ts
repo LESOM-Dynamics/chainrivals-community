@@ -1,14 +1,15 @@
-import { chatJson, chatText, type AiCallOptions } from "@/ai/aiClient";
+import { runAiJson, runAiText, type AiTask } from "@/ai/aiClient";
 import { getAdapterForChain } from "@/adapters/registry";
 import type { DiscoveryReport, RelatedProgram } from "@/adapters/types";
 import { postJson } from "@/lib/authFetch";
 
-export async function callAI(prompt: string, maxTokens = 3000, useWebSearch = false, opts?: AiCallOptions) {
-  return chatJson(prompt, maxTokens, useWebSearch, opts);
+/** Run one of ChainRivals' server-defined analyses (the server writes the prompt). */
+export async function callAI(request: AiTask) {
+  return runAiJson(request);
 }
 
-export async function callAIText(prompt: string, maxTokens = 2000, useWebSearch = false, opts?: AiCallOptions) {
-  return chatText(prompt, maxTokens, useWebSearch, opts);
+export async function callAIText(request: AiTask) {
+  return runAiText(request);
 }
 
 export async function runDeepResearch(input: Record<string, unknown>) {
@@ -48,6 +49,7 @@ export async function getContractSource(address: string, chainId: string | numbe
     proxy: art.proxy,
     impl: art.impl,
     unavailableReason: art.unavailableReason,
+    lookupFailed: art.lookupFailed === true,
     abi: art.abi ?? null,
     ecosystem: adapter.ecosystem.id,
   };

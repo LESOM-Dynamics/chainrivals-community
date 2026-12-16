@@ -32,6 +32,10 @@ supabase link --project-ref <ref>
 supabase db push
 ```
 
+Without the Supabase CLI (for example on a self-hosted Postgres), apply every file in
+`supabase/migrations/` in name order with `psql -v ON_ERROR_STOP=1 -f <file>`. Every
+migration is safe to run again, so after an upgrade you can re-apply the whole folder.
+
 ## 3. Run
 
 ```sh

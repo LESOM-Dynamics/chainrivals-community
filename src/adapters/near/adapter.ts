@@ -96,6 +96,7 @@ export const nearAdapter: ChainAdapter = {
       };
     } catch (error) {
       return {
+        lookupFailed: true,
         ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
         unavailableReason: (error as Error)?.message || "NEAR RPC returned no code for this account.",
       };

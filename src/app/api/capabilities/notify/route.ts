@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { identifyCaller } from "@/lib/server/usage";
-import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
+import { activeOrgId } from "@/lib/server/connectors/orgs";
 import { notifyModules, createIncidents } from "@/lib/server/connectors/capabilities/notify";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { burstGuard } from "@/lib/server/rateLimit";
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const { data: profile } = admin
     ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle()
     : { data: null };
-  const orgId = await ensurePersonalOrg(caller.userId, profile?.email);
+  const orgId = await activeOrgId(caller.userId, profile?.email);
 
   const notifications = await notifyModules({
     orgId,

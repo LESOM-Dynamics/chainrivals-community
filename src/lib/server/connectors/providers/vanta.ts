@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ConnectorAdapter, ConnectorCredentials } from "../types";
 
 /**
@@ -55,7 +56,10 @@ export function __clearVantaTokens() {
   tokenCache.clear();
 }
 
-const cacheKey = (credentials: ConnectorCredentials) => `${vantaBase(credentials)}|${(credentials.client_id || "").trim()}`;
+// Keyed on the secret too (hashed): a token is only reused by callers who hold the same secret,
+// never by someone who merely knows the client id.
+const cacheKey = (credentials: ConnectorCredentials) =>
+  `${vantaBase(credentials)}|${(credentials.client_id || "").trim()}|${createHash("sha256").update((credentials.client_secret || "").trim()).digest("hex")}`;
 
 export async function vantaToken(credentials: ConnectorCredentials, opts: { fresh?: boolean } = {}): Promise<string> {
   const key = cacheKey(credentials);

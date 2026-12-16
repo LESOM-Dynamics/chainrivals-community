@@ -74,6 +74,7 @@ export const suiAdapter: ChainAdapter = {
   },
 
   async fetchProgram(address, chainId): Promise<ProgramArtifact> {
+    let lookupFailed = false;
     try {
       const d = await explorer({ ecosystem: "sui", chain: chainId, op: "getPackage", address });
       if (d?.ok) {
@@ -89,9 +90,11 @@ export const suiAdapter: ChainAdapter = {
         };
       }
     } catch {
-      // ignore
+      lookupFailed = true;
     }
     return {
+      lookupFailed,
+
       ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
       unavailableReason: "Sui fullnode returned no package modules.",
     };

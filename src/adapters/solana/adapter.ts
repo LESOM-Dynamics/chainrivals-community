@@ -166,6 +166,7 @@ export const solanaAdapter: ChainAdapter = {
       };
     } catch (error) {
       return {
+        lookupFailed: true,
         ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
         unavailableReason: (error as Error)?.message || "Solana RPC did not return program data. Source-level audit unavailable.",
       };

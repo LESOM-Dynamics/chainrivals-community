@@ -30,5 +30,6 @@ create index if not exists idx_agent_runs_ok_created on public.agent_runs (ok, c
 -- RLS: users can read only their own runs; server (service role) writes.
 alter table public.agent_runs enable row level security;
 
+drop policy if exists "Users can read own agent runs" on public.agent_runs;
 create policy "Users can read own agent runs" on public.agent_runs
   for select using (auth.uid() = user_id);

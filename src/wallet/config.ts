@@ -1,4 +1,5 @@
 import { getDefaultConfig } from "@rainbow-me/rainbowkit";
+import { injectedWallet } from "@rainbow-me/rainbowkit/wallets";
 import {
   mainnet,
   polygon,
@@ -28,15 +29,18 @@ const arcTestnet = {
   blockExplorers: { default: { name: "Arc Testnet Explorer", url: "https://explorer.testnet.arc.io" } },
 };
 
-// `||`, not `??`: an empty NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID (as copied from .env.example)
-// must fall back too, or RainbowKit throws while prerendering and the build fails.
-const projectId =
-  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ||
-  "e80723d38ab6cf5f8a5a7c8e9d0f1a2b3c4d5e6f";
+// Without a WalletConnect (Reown) project id, offer browser-extension wallets only. A placeholder
+// id used to stand in here, which made every visitor's browser call WalletConnect's servers with
+// an id they reject (and log errors) even though nobody had configured WalletConnect.
+const configuredProjectId = (process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "").trim();
+export const walletConnectEnabled = configuredProjectId.length > 0;
+// RainbowKit requires some id to build its config; it is unused when only the injected wallet is offered.
+const projectId = configuredProjectId || "walletconnect-not-configured";
 
 export const wagmiConfig = getDefaultConfig({
   appName: "ChainRivals",
   projectId,
+  ...(walletConnectEnabled ? {} : { wallets: [{ groupName: "Browser wallet", wallets: [injectedWallet] }] }),
   chains: [
     mainnet,
     polygon,

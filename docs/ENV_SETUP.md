@@ -33,7 +33,7 @@ Open `https://<your-domain>/api/health` to see which of the checked items are se
 |---|---|---|---|---|
 | 1 | Etherscan | `ETHERSCAN_API_KEY` | EVM scans cannot fetch verified source | Free tier |
 | 1b | Blockscout | `BLOCKSCOUT_API_KEY` | Arc mainnet source and history (Arc Testnet works keyless but is heavily rate-limited) | Free tier |
-| 2 | Reown (WalletConnect) | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Mobile/QR EVM wallets; `/api/health` stays 503 | Free |
+| 2 | Reown (WalletConnect) | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Mobile/QR EVM wallets; `/api/health` stays 503. Without it, only browser-extension wallets are offered and visitors' browsers make no WalletConnect calls | Free |
 | 3 | Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, plus the migrations. You can also connect Supabase in **/connectors** (env remains bootstrap/fallback). | All sign-in (email and wallet), durable quotas, history of agent runs, Marketplace persistence | Free tier |
 | 4 | Sui RPC provider | `SUI_MAINNET_RPC_URL`, `SUI_TESTNET_RPC_URL` | Sui scans fail outright (no public fallback) | Free tiers |
 | 5 | Solana RPC provider | `SOLANA_MAINNET_RPC_URL`, `SOLANA_DEVNET_RPC_URL` | Works today on the public RPC, but it rate-limits Vercel under real traffic | Free tiers |

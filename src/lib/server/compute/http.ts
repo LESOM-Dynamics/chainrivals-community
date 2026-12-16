@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { identifyCaller } from "@/lib/server/usage";
-import { ensurePersonalOrg, userOrgRole } from "@/lib/server/connectors/orgs";
+import { activeOrgId, userOrgRole } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { authenticateAgent, ComputeError, type AgentRow } from "./store";
 
@@ -35,7 +35,7 @@ export async function requireComputeCaller(request: Request): Promise<ComputeCal
       if (role) orgId = profile.active_org_id;
     }
     if (!orgId) {
-      orgId = await ensurePersonalOrg(caller.userId, caller.email);
+      orgId = await activeOrgId(caller.userId, caller.email);
       if (orgId) role = await userOrgRole(caller.userId, orgId);
     }
   }

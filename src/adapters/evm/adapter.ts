@@ -94,7 +94,9 @@ async function etherscanProxy(body: Record<string, string>) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data?.error) {
     const message = data?.error ?? "Explorer request failed";
-    throw new Error(data?.hint ? `${message} ${data.hint}` : message);
+    const error = new Error(data?.hint ? `${message} ${data.hint}` : message) as Error & { code?: string };
+    error.code = data?.code;
+    throw error;
   }
   return data;
 }
@@ -140,6 +142,7 @@ export const evmAdapter: ChainAdapter = {
   },
 
   async fetchProgram(address, chainId): Promise<ProgramArtifact> {
+    let lookupError: (Error & { code?: string }) | null = null;
     try {
       const d = await etherscanProxy({
         chainid: chainId,
@@ -147,6 +150,19 @@ export const evmAdapter: ChainAdapter = {
         action: "getsourcecode",
         address,
       });
+      if (d.status === "1" && d.result?.[0] && !d.result[0].SourceCode) {
+        // The explorer answered: this address has no verified source.
+        const x = d.result[0];
+        return {
+          ok: false,
+          name: x.ContractName || "",
+          source: "",
+          compiler: x.CompilerVersion || "",
+          proxy: x.Proxy === "1",
+          impl: x.Implementation || null,
+          unavailableReason: "The contract's source code is not verified on the block explorer.",
+        };
+      }
       if (d.status === "1" && d.result?.[0]) {
         const x = d.result[0];
         return {
@@ -159,8 +175,9 @@ export const evmAdapter: ChainAdapter = {
           abi: x.ABI && x.ABI !== "Contract source code not verified" ? x.ABI : null,
         };
       }
-    } catch {
-      // ignore
+      lookupError = new Error(typeof d?.result === "string" ? d.result : "The block explorer did not return this contract.");
+    } catch (error) {
+      lookupError = error as Error & { code?: string };
     }
     return {
       ok: false,
@@ -169,7 +186,11 @@ export const evmAdapter: ChainAdapter = {
       compiler: "",
       proxy: false,
       impl: null,
-      unavailableReason: "Source not verified on this explorer.",
+      lookupFailed: true,
+      unavailableReason:
+        lookupError?.code === "not_configured"
+          ? "Block explorer access is not set up on this server."
+          : "The block explorer could not be reached right now, so whether this contract's source is verified is unknown.",
     };
   },
 

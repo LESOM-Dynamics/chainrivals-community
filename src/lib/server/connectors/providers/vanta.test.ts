@@ -40,6 +40,18 @@ describe("Vanta connector (Build Integrations, private app)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("never reuses a cached token for a different secret", async () => {
+    let n = 0;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      if (body.client_secret !== "vcs_2") return json({ error: "invalid_client" }, 401);
+      return json({ access_token: `tok${++n}`, expires_in: 3600 });
+    }));
+    expect(await vantaToken(creds)).toBe("tok1");
+    await expect(vantaToken({ ...creds, client_secret: "guessed" })).rejects.toThrow(/refused the client ID or secret/);
+    expect(await vantaToken(creds)).toBe("tok1");
+  });
+
   it("explains a refused secret", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: "invalid_client" }, 401)));
     await expect(vantaToken(creds)).rejects.toThrow(/refused the client ID or secret/);

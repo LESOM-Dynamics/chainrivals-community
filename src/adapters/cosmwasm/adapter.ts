@@ -86,6 +86,7 @@ export const cosmwasmAdapter: ChainAdapter = {
   },
 
   async fetchProgram(address, chainId): Promise<ProgramArtifact> {
+    let lookupFailed = false;
     try {
       const d = await explorer({ ecosystem: "cosmwasm", chain: chainId, op: "getContract", address });
       if (d?.ok) {
@@ -101,9 +102,11 @@ export const cosmwasmAdapter: ChainAdapter = {
         };
       }
     } catch {
-      // ignore
+      lookupFailed = true;
     }
     return {
+      lookupFailed,
+
       ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
       unavailableReason: "Chain LCD returned no contract at this address.",
     };

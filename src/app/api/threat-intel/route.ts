@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { byokSource, type ThreatSourceConfig } from "@/lib/server/threatIntel";
 import { collectThreatIntelViaConnectors } from "@/lib/server/connectors/capabilities/threatIntel";
 import { identifyCaller } from "@/lib/server/usage";
-import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
+import { activeOrgId } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { burstGuard } from "@/lib/server/rateLimit";
 import { networkFeed } from "@edition/intel";
@@ -31,7 +31,7 @@ async function orgForRequest(request: NextRequest) {
   const { data: profile } = admin
     ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle()
     : { data: null };
-  return ensurePersonalOrg(caller.userId, profile?.email);
+  return activeOrgId(caller.userId, profile?.email);
 }
 
 export async function GET(request: NextRequest) {

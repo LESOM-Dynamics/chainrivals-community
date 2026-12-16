@@ -8,6 +8,29 @@ function slugify(input: string): string {
     .slice(0, 48) || "org";
 }
 
+/**
+ * The workspace a user is working in, for every feature (connectors, compute, intel, lab, cases):
+ * the team they switched to (profiles.active_org_id, ChainRivals Cloud) while they still belong to
+ * it, otherwise their personal workspace. Community databases have no active_org_id column, so
+ * the lookup fails quietly there and the personal workspace is used, as before.
+ */
+export async function activeOrgId(userId: string, email?: string | null): Promise<string | null> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return null;
+  const { data: profile, error } = await admin.from("profiles").select("active_org_id").eq("id", userId).maybeSingle();
+  const chosen = !error ? ((profile as { active_org_id?: string | null } | null)?.active_org_id ?? null) : null;
+  if (chosen) {
+    const { data: member } = await admin
+      .from("organization_members")
+      .select("org_id")
+      .eq("org_id", chosen)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (member?.org_id) return member.org_id as string;
+  }
+  return ensurePersonalOrg(userId, email);
+}
+
 /** Ensure the user has a personal organization; return its id. */
 export async function ensurePersonalOrg(userId: string, email?: string | null): Promise<string | null> {
   const admin = getSupabaseAdmin();

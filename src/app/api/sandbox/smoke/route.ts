@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { burstGuard } from "@/lib/server/rateLimit";
 import { identifyCaller } from "@/lib/server/usage";
-import { ensurePersonalOrg } from "@/lib/server/connectors/orgs";
+import { activeOrgId } from "@/lib/server/connectors/orgs";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { resolveSandbox, runSandboxSmokeTest } from "@/lib/server/sandbox";
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const moduleId = body?.moduleId === "investigator" ? "investigator" : "watchtower";
   const admin = getSupabaseAdmin();
   const { data: profile } = admin ? await admin.from("profiles").select("email").eq("id", caller.userId).maybeSingle() : { data: null };
-  const orgId = await ensurePersonalOrg(caller.userId, profile?.email);
+  const orgId = await activeOrgId(caller.userId, profile?.email);
 
   const sandbox = await resolveSandbox({ moduleId, orgId, providerId: typeof body?.providerId === "string" ? body.providerId : undefined });
   if (!sandbox) return NextResponse.json({ error: "No sandbox provider connected for this module.", code: "connector_required" }, { status: 400 });

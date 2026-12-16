@@ -12,7 +12,7 @@ Secrets stay on the server. Responses may omit or redact sensitive fields.
 | Auth | Many routes accept guest use with IP-hashed quotas; signed-in users send Supabase session via `authFetch` |
 | Quotas | `/api/ai`, `/api/research`, `/api/hypothesis` (and related) check monthly limits; refund on provider failure where implemented |
 | Burst limits | Explorer, threat-intel, wallet-auth routes apply per-IP burst guards |
-| Errors | Expect JSON + HTTP `400` / `401` / `429` / `503` with human-readable messages |
+| Errors | Expect JSON + HTTP `400` / `401` / `429` / `503` with human-readable messages. A path with no route (`/api/[...unknown]`) answers `404` with `{ "error": { "code": "not_found" } }` |
 | Duration | AI / research may need up to ~60s on Vercel |
 
 ---
@@ -29,7 +29,7 @@ Secrets stay on the server. Responses may omit or redact sensitive fields.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/ai` | Structured security analysis |
+| `POST` | `/api/ai` | One of ChainRivals' analyses: `{ "task": "contract_audit" \| "alert_triage" \| "exploit_analysis", "input": { … } }`. The server writes the prompt ([`src/lib/server/aiTasks.ts`](../src/lib/server/aiTasks.ts)); free-form `prompt` gets `400 task_required`. No AI provider on the server: `503 ai_unavailable` (not counted) |
 | `POST` | `/api/research` | Security Research Cell (specialists → critic) |
 | `POST` | `/api/hypothesis` | Threat Hypothesis Engine |
 | `GET` / `POST` | `/api/explorer` | Explorer / evidence helpers |

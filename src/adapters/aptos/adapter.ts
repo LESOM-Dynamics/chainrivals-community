@@ -76,6 +76,7 @@ export const aptosAdapter: ChainAdapter = {
   },
 
   async fetchProgram(address, chainId): Promise<ProgramArtifact> {
+    let lookupFailed = false;
     try {
       const d = await explorer({ ecosystem: "aptos", chain: chainId, op: "getModules", address });
       if (d?.ok) {
@@ -91,9 +92,11 @@ export const aptosAdapter: ChainAdapter = {
         };
       }
     } catch {
-      // ignore
+      lookupFailed = true;
     }
     return {
+      lookupFailed,
+
       ok: false, name: "", source: "", compiler: "", proxy: false, impl: null,
       unavailableReason: "Aptos fullnode returned no modules for this address.",
     };

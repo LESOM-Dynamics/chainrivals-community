@@ -26,12 +26,17 @@ alter table public.profiles enable row level security;
 alter table public.usage enable row level security;
 
 -- Profiles: users can read/update their own; insert on signup
+drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile" on public.profiles for select using (auth.uid() = id);
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
 
 -- Usage: users can only insert and read their own rows
+drop policy if exists "Users can insert own usage" on public.usage;
 create policy "Users can insert own usage" on public.usage for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can read own usage" on public.usage;
 create policy "Users can read own usage" on public.usage for select using (auth.uid() = user_id);
 
 -- Create profile on signup (trigger)

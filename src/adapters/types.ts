@@ -58,6 +58,12 @@ export interface ProgramArtifact {
   abi?: string | null;
   /** UI hint when source is unavailable */
   unavailableReason?: string;
+  /**
+   * The explorer or node could not be asked (network error, rate limit, not configured). Then
+   * nothing is known about the program's code or verification; it must not be reported or
+   * scored as "unverified".
+   */
+  lookupFailed?: boolean;
 }
 
 /**

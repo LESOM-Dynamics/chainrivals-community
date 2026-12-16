@@ -66,7 +66,7 @@ export function SmartAddressInput({
           type="button"
           onClick={onScan}
           disabled={disabled || !meta?.isValid}
-          aria-label="Check wallet or contract address"
+          aria-label={disabled ? undefined : "Check now"}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-0 px-6 py-3.5 text-[13px] font-bold uppercase tracking-wider text-primary-foreground outline-none transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 sm:rounded-l-none sm:rounded-r-lg sm:px-7"
           style={{ background: colors.gradient }}
         >

@@ -124,12 +124,12 @@ create index if not exists idx_delivery_queue_pending
 alter table public.usage drop constraint if exists usage_event_type_check;
 alter table public.usage
   add constraint usage_event_type_check
-  check (event_type in ('scan', 'ai_analysis', 'web_research'));
+  check (event_type in ('scan', 'ai_analysis', 'web_research')) not valid; -- re-runnable: later migrations widen and validate it
 
 alter table public.anon_usage drop constraint if exists anon_usage_event_type_check;
 alter table public.anon_usage
   add constraint anon_usage_event_type_check
-  check (event_type in ('scan', 'ai_analysis', 'web_research'));
+  check (event_type in ('scan', 'ai_analysis', 'web_research')) not valid;
 
 alter table public.organizations enable row level security;
 alter table public.organization_members enable row level security;
@@ -141,6 +141,7 @@ alter table public.investigations enable row level security;
 alter table public.connector_delivery_queue enable row level security;
 
 -- Members can read their orgs; mutations go through service role.
+drop policy if exists "Members can read own orgs" on public.organizations;
 create policy "Members can read own orgs"
   on public.organizations for select
   using (
@@ -150,10 +151,12 @@ create policy "Members can read own orgs"
     )
   );
 
+drop policy if exists "Members can read own memberships" on public.organization_members;
 create policy "Members can read own memberships"
   on public.organization_members for select
   using (user_id = auth.uid());
 
+drop policy if exists "Members can read org installations" on public.connector_installations;
 create policy "Members can read org installations"
   on public.connector_installations for select
   using (
@@ -164,6 +167,7 @@ create policy "Members can read org installations"
     )
   );
 
+drop policy if exists "Members can read org grants" on public.connector_grants;
 create policy "Members can read org grants"
   on public.connector_grants for select
   using (
@@ -176,6 +180,7 @@ create policy "Members can read org grants"
     )
   );
 
+drop policy if exists "Members can read org research hits" on public.research_hits;
 create policy "Members can read org research hits"
   on public.research_hits for select
   using (
@@ -186,6 +191,7 @@ create policy "Members can read org research hits"
     )
   );
 
+drop policy if exists "Members can read org investigations" on public.investigations;
 create policy "Members can read org investigations"
   on public.investigations for select
   using (

@@ -51,15 +51,24 @@ export async function detectAddress(
   const primaryLabel = ADAPTERS.find((a) => a.ecosystem.id === primary)?.ecosystem.label;
   const hitChains = (confirmed.length ? confirmed : raw.hits).map((h) => h.chainName).slice(0, 6);
 
+  // Ecosystems actually confirmed by on-chain activity settle an ambiguous format; and a 20-byte
+  // 0x address is an EVM address (Aptos and Sui addresses are 32 bytes, padded when shortened).
+  const confirmedEcosystems = [...new Set(confirmed.map((h) => ADAPTERS.find((a) => a.chains.some((c) => String(c.id) === String(h.chainId)))?.ecosystem.id).filter(Boolean))];
+  const evmShaped = /^0x[0-9a-fA-F]{40}$/.test(trimmed) && raw.matchedEcosystems.includes("evm" as never);
+  const ambiguous = raw.matchedEcosystems.length > 1 && confirmedEcosystems.length !== 1 && !evmShaped;
+  const labels = raw.matchedEcosystems.map((id) => ADAPTERS.find((a) => a.ecosystem.id === id)?.ecosystem.label ?? id);
+  const settled = evmShaped ? "evm" : confirmedEcosystems.length === 1 ? confirmedEcosystems[0] : primary;
+  const settledLabel = ADAPTERS.find((a) => a.ecosystem.id === settled)?.ecosystem.label ?? primaryLabel;
+
   let feedback: string;
-  if (raw.matchedEcosystems.length > 1) {
-    feedback = `Ambiguous format — matches ${raw.matchedEcosystems.join(", ")}. Showing candidates.`;
+  if (ambiguous) {
+    feedback = `This address format is used on ${labels.join(", ")}. Pick the network above to check the right one.`;
   } else if (hitChains.length === 0) {
-    feedback = `Valid ${primaryLabel ?? ""} address. No on-chain activity detected on probed chains.`;
+    feedback = `Valid ${settledLabel ?? ""} address. No on-chain activity detected on probed chains.`;
   } else if (type !== "unknown") {
-    feedback = `Detected ${type} on ${hitChains.join(", ")} (${primaryLabel}).`;
+    feedback = `Detected ${type} on ${hitChains.join(", ")} (${settledLabel}).`;
   } else {
-    feedback = `Valid ${primaryLabel ?? ""} address on ${hitChains.join(", ")}.`;
+    feedback = `Valid ${settledLabel ?? ""} address on ${hitChains.join(", ")}.`;
   }
 
   return {

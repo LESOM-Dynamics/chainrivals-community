@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAccount } from "wagmi";
 import { Check, ChevronRight } from "lucide-react";
 import { CHAINS, CHAINS_BY_ID, SCAN_STEPS_LIST } from "@/lib/constants";
@@ -60,6 +60,25 @@ export default function Scanner() {
   const [stepMsg, setStepMsg] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
   const [err, setErr] = useState("");
+  const [errCode, setErrCode] = useState<string | undefined>();
+  /** What the scan could establish without AI (shown when the AI review is unavailable). */
+  const [evidence, setEvidence] = useState<{ name?: string; verified: boolean; compiler?: string; proxy: boolean; note?: string } | null>(null);
+  /** false when this server has no AI provider set up (from /api/health). */
+  const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const errorRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((h) => { if (alive && typeof h?.checks?.ai === "boolean") setAiAvailable(h.checks.ai); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (scanState === "error") errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [scanState]);
   const [scanned, setScanned] = useState("");
   const [tab, setTab] = useState("issues");
   const [research, setResearch] = useState<any>(null);
@@ -122,6 +141,8 @@ export default function Scanner() {
       setStep(0);
       setProgress(0);
       setErr("");
+      setErrCode(undefined);
+      setEvidence(null);
       setResult(null);
       setResearch(null);
       setResearchState("idle");
@@ -145,34 +166,41 @@ export default function Scanner() {
       }
       adv(1, "Fetching program evidence…");
       const info = await getContractSource(a, scanChainId);
+      if (info.lookupFailed) {
+        // Never score code we could not look at: an outage is not "unverified".
+        const reason = info.unavailableReason || "The network's explorer or node could not be reached.";
+        const notSetUp = /not set up/i.test(reason);
+        const error = new Error(
+          `${reason} No scan was run and nothing was charged.${notSetUp ? " Contracts on this network can be checked once the server's administrator sets this up." : " Please try again shortly."}`,
+        ) as Error & { code?: string };
+        error.code = "lookup_failed";
+        throw error;
+      }
+      if (!opts?.silent) {
+        setEvidence({
+          name: info.name || undefined,
+          verified: Boolean(info.ok && info.source),
+          compiler: info.compiler || undefined,
+          proxy: Boolean(info.proxy),
+          note: info.unavailableReason || undefined,
+        });
+      }
       await sleep(opts?.silent ? 0 : 200); adv(2); await sleep(opts?.silent ? 0 : 200); adv(3, "Running AI security analysis…");
 
       const chainMeta = CHAINS_BY_ID[scanChainId];
-      const ai = await callAI(`You are an expert smart contract security auditor for the ${adapter.ecosystem.label} ecosystem (${adapter.ecosystem.language}). Perform a thorough security audit and return structured JSON only.
-
-Contract Address: ${a}
-Ecosystem: ${adapter.ecosystem.label}
-Chain: ${chainMeta?.name || scanChainId}
-Contract Name: ${info.name || "Unknown"}
-Compiler: ${info.compiler || "Unknown"}
-Is Proxy: ${info.proxy}
-Source Code (truncated to 12000 chars):
-\`\`\`${adapter.ecosystem.syntax}
-${(info.source || info.unavailableReason || "Source not verified").slice(0, 12000)}
-\`\`\`
-
-Apply the ecosystem-specific rule pack in the system prompt. Return ONLY valid JSON (no markdown wrapper):
-{
-  "score": <integer 0-100, higher = safer>,
-  "summary": "<2 plain-English sentences>",
-  "contractType": "<Token|DEX|Lending|NFT|Bridge|etc>",
-  "overallRisk": "<LOW|MEDIUM|HIGH|CRITICAL>",
-  "issues": [{"id":<n>,"severity":"<critical|high|medium|low|info>","title":"<title>","location":"<fn/line>","desc":"<2-4 sentence explanation>","recommendation":"<1-2 sentence fix>","patched":<bool>}],
-  "positives": ["<security practice observed>"],
-  "gasOptimizations": ["<optimization if any>"]
-}
-
-If source is unavailable, score 35-50, single issue noting unverified status.`, 4000, false, { ecosystem: adapter.ecosystem.id, rulePack: adapter.auditRulePack(scanChainId), usageKind: "scan" });
+      const ai = await callAI({
+        task: "contract_audit",
+        input: {
+          address: a,
+          chainId: scanChainId,
+          ecosystem: adapter.ecosystem.id,
+          name: info.name || undefined,
+          compiler: info.compiler || undefined,
+          proxy: Boolean(info.proxy),
+          source: info.source || undefined,
+          unavailableReason: info.unavailableReason || undefined,
+        },
+      });
       // Never show a made-up score: a reply without one is an error, not a 50/100 "result".
       const aiScore = Number(ai?.score);
       if (!ai || Array.isArray(ai) || ai._raw !== undefined || !Number.isFinite(aiScore)) {
@@ -213,6 +241,7 @@ If source is unavailable, score 35-50, single issue noting unverified status.`, 
       if (e?.code === "usage_limit") { setUpgradeLimitType("scan"); setUpgradeLimitOpen(true); }
       if (!opts?.silent) {
         setErr(e.message || "Scan failed.");
+        setErrCode(e?.code);
         setScanState("error");
       }
       return null;
@@ -432,6 +461,12 @@ If source is unavailable, score 35-50, single issue noting unverified status.`, 
             </p>
           </div>
 
+          {aiAvailable === false && (
+            <div className="mx-auto mt-4 max-w-[620px] rounded-lg border border-border bg-card px-4 py-3 text-left text-xs leading-relaxed text-muted-foreground">
+              AI review is not set up on this ChainRivals server, so scans show the contract&apos;s verification and proxy details but no security score.
+            </div>
+          )}
+
           {discoveryLoading && (
             <div className="mx-auto mt-6 max-w-[620px] rounded-lg border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
               Mapping wallet → contracts across supported networks…
@@ -546,10 +581,25 @@ If source is unavailable, score 35-50, single issue noting unverified status.`, 
       )}
 
       {scanState === "error" && (
-        <section className="px-[var(--page-gutter)] py-14 text-center">
+        <section ref={errorRef} className="px-[var(--page-gutter)] py-14 text-center" role="alert">
           <div className="mx-auto max-w-md">
-            <div className="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-destructive">Scan failed</div>
-            <div className="mb-6 text-sm leading-relaxed text-muted-foreground">{err}</div>
+            <div className="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-destructive">
+              {errCode === "ai_unavailable" ? "No AI review on this server" : errCode === "lookup_failed" ? "Could not look up this contract" : "Scan failed"}
+            </div>
+            <div className="mb-4 text-sm leading-relaxed text-muted-foreground">{err}</div>
+            {errCode === "ai_unavailable" && evidence && (
+              <div className="mb-6 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm">
+                <div className="mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">What we could check</div>
+                <ul className="space-y-1 text-foreground">
+                  <li>Source code: {evidence.verified ? "verified and published" : "not verified, so its logic cannot be reviewed"}</li>
+                  {evidence.name && <li>Contract name: {evidence.name}</li>}
+                  {evidence.compiler && <li>Compiler: {evidence.compiler}</li>}
+                  <li>Upgradeable proxy: {evidence.proxy ? "yes (its owner can change the code behind this address)" : "no"}</li>
+                  {evidence.note && <li className="text-muted-foreground">{evidence.note}</li>}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">No security score was given: a score needs the AI review. Nothing was charged to your monthly scans.</p>
+              </div>
+            )}
             <SecondaryBtn onClick={() => { setScanState("idle"); setResult(null); }}>Try again</SecondaryBtn>
           </div>
         </section>
